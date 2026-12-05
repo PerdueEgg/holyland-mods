@@ -1,0 +1,700 @@
+/* The equipment mod's pages in the player menu's look (kf4.rcss: its keys, its colors; ice on cold iron), the whole
+   screen, in three parts: the left (boxes, a grid, the character), the middle (a stage framed in the game's wisps of
+   ice, and under it what is focused) and the right (the player, in the same frame). */
+
+#eq-screen {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	box-sizing: border-box;
+	padding: 26dp 56dp 18dp 56dp;
+	display: flex;
+	flex-direction: column;
+}
+
+#eq-title {
+	font-family: Mincho;
+	font-size: 34dp;
+	color: #a8c4e8;
+	letter-spacing: 4dp;
+	padding: 0 0 12dp 4dp;
+}
+
+#eq-body {
+	display: flex;
+	flex-direction: row;
+	flex: 1;
+	min-height: 0;
+}
+
+/* ---- The left: the boxes, a box's grid, the character ----------------------------------------------------------- */
+#eq-left-column {
+	width: 470dp;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	box-sizing: border-box;
+	padding: 14dp 16dp 10dp 4dp;
+}
+
+#eq-left {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+/* ---- The game's wisps of ice (menu/menu.tmx: kf4.rcss's game-edges sprites) round a framed part, and down the
+   middle's left as a divider; plain rules without the game's art ------------------------------------------------- */
+.eq-framed {
+	position: relative;
+	z-index: 0; /* (its own stacking: the dark panel under its content) */
+	box-sizing: border-box;
+	border: 1dp #2f3540;
+}
+
+/* the dark panel behind a framed box (src/panel.hpp): a little past the ice, fading out at its edges, lighter toward
+   its foot, as the game's own boxes */
+kf4-panel {
+	display: block;
+	position: absolute;
+	left: -22dp;
+	right: -22dp;
+	top: -22dp;
+	bottom: -22dp;
+	z-index: -1;
+}
+
+body.game-art .eq-framed {
+	border-width: 0;
+}
+
+.ice {
+	display: none;
+	position: absolute;
+	image-color: #ffffffc0;
+}
+
+body.game-art .ice {
+	display: block;
+}
+
+/* (the wisps cross at the corners and reach a little past them, as the game's frames) */
+.ice-top {
+	top: -14dp;
+	left: -30dp;
+	right: -30dp;
+	height: 30dp;
+	decorator: image(game-edge-top);
+}
+
+.ice-bottom {
+	bottom: -14dp;
+	left: -30dp;
+	right: -30dp;
+	height: 30dp;
+	decorator: image(game-edge-bottom flip-horizontal);
+}
+
+.ice-left, .ice-right {
+	top: -34dp; /* (a little higher than centred: the side wisps' picture sits low in its frame) */
+	bottom: -26dp;
+	width: 24dp;
+	decorator: image(game-edge-side);
+}
+
+.ice-left { left: -12dp; }
+#eq-middle > .ice-left { top: 0; bottom: 0; } /* (the middle's divider: its own height) */
+.ice-right { right: -12dp; }
+
+/* ---- The middle: the figure, with what is focused over it (the Equipment page; Space or Square hides the words), or
+   the focused item or spell (the Items and Magic pages) ---------------------------------------------------------- */
+#eq-middle {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	margin: 0 30dp 0 10dp;
+	border-left: 1dp #2f3540;
+}
+
+body.game-art #eq-middle {
+	border-width: 0;
+}
+
+kf4-figure {
+	display: block;
+	position: absolute;
+	left: 14dp;
+	right: 0;
+	top: 0;
+	bottom: 0;
+}
+
+#eq-info {
+	position: absolute;
+	left: 34dp;
+	right: 10dp;
+	top: 8dp;
+	max-height: 100%;
+	overflow-y: auto;
+	font-effect: outline(1dp #000000c0);
+}
+
+body.eq-info-hidden #eq-info, body.eq-status-page #eq-info {
+	display: none;
+}
+
+/* the Items and Magic pages: no figure; the words the middle's whole width, the picture framed beside the name */
+body.eq-use-page kf4-figure {
+	display: none;
+}
+
+body.eq-use-page #eq-info {
+	bottom: 0;
+	font-effect: none;
+}
+
+.sc-head {
+	display: flex;
+	flex-direction: row;
+	margin-bottom: 18dp;
+}
+
+.sc-words {
+	flex: 1;
+	min-width: 0;
+	padding-top: 4dp;
+}
+
+.sc-frame {
+	width: 156dp;
+	height: 156dp;
+	margin: 18dp 16dp 0 20dp;
+}
+
+.sc-frame kf4-picture {
+	left: 12dp;
+	right: 12dp;
+	top: 12dp;
+	bottom: 12dp;
+}
+
+
+
+/* ---- The right: the player ------------------------------------------------------------------------------------- */
+#eq-detail {
+	width: 360dp;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	margin: 14dp 6dp 30dp 0;
+}
+
+#eq-right {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 18dp 22dp 16dp 22dp;
+}
+
+/* the focused slot's name, over the boxes */
+#eq-slot-line {
+	font-family: Mincho;
+	font-size: 19dp;
+	color: #dde3ec;
+	padding: 0 0 6dp 2dp;
+	margin-bottom: 2dp;
+	border-bottom: 1dp #22272f;
+}
+
+#eq-slot-line .eq-slot-state {
+	font-family: Mincho;
+	font-size: 14dp;
+	color: #8fb0d8;
+	margin-left: 10dp;
+}
+
+/* ---- The left: the boxes, or a box's grid ------------------------------------------------------------------------- */
+.eq-row {
+	display: flex;
+	flex-direction: row;
+	margin-top: 8dp;
+}
+
+/* a box and a choice of the grid: the game's picture (square) in a frame of cold iron */
+.eq-box, .eq-cell {
+	display: block;
+	position: relative;
+	box-sizing: border-box;
+	border: 1dp #2f3540;
+	decorator: vertical-gradient(#161a20e0 #0a0c0fe0);
+	margin-right: 10dp;
+}
+
+.eq-box {
+	width: 78dp;
+	height: 78dp;
+}
+
+.eq-box.focused, .eq-cell.focused {
+	border-color: #a8c4e8;
+	decorator: vertical-gradient(#2a3546f0 #11151cf0);
+}
+
+.eq-box:hover, .eq-cell:hover {
+	border-color: #6f86a6;
+}
+
+.eq-box.focused:hover, .eq-cell.focused:hover {
+	border-color: #a8c4e8;
+}
+
+/* the slot in hand, of the weapon swap's: a bar of light along its foot */
+.eq-box.in-hand {
+	border-bottom: 3dp #8fb0d8;
+}
+
+kf4-picture {
+	display: block;
+	position: absolute;
+	left: 3dp;
+	right: 3dp;
+	top: 3dp;
+	bottom: 3dp;
+}
+
+.eq-empty-label {
+	display: block;
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 50%;
+	margin-top: -8dp;
+	text-align: center;
+	font-size: 12dp;
+	color: #4a5260;
+}
+
+/* how many are carried (a shortcut's item), at the foot of its box */
+.eq-count {
+	display: block;
+	position: absolute;
+	right: 5dp;
+	bottom: 2dp;
+	font-size: 14dp;
+	color: #f0f4fa;
+	font-effect: outline(1dp #000000);
+}
+
+/* the game's own "E" (menu/menu.tmx) on what the box has now */
+@spritesheet eq-marks {
+	src: game-menu/9784-over.tex;
+	eq-equipped: 0px 0px 32px 32px;
+}
+
+/* the Arrange page's mark of what the other menus list: the game's own orange dot (menu/menu.tmx) */
+@spritesheet eq-dots {
+	src: game-menu/10016-over.tex;
+	eq-dot-shown: 96px 32px 31px 31px;
+}
+
+.eq-dot {
+	position: absolute;
+	right: 4dp;
+	top: 4dp;
+	width: 20dp;
+	height: 20dp;
+	decorator: image(eq-dot-shown);
+}
+
+.eq-badge {
+	position: absolute;
+	right: 4dp;
+	top: 4dp;
+	width: 22dp;
+	height: 22dp;
+	decorator: image(eq-equipped);
+}
+
+.eq-slot-number {
+	display: block;
+	position: absolute;
+	left: 4dp;
+	top: 2dp;
+	font-size: 12dp;
+	color: #8790a0;
+}
+
+/* the shield put away by a two-handed weapon */
+.eq-box.away {
+	border-style: solid;
+	border-color: #3a3a3a;
+}
+
+.eq-box.away kf4-picture {
+	left: 14dp;
+	right: 14dp;
+	top: 14dp;
+	bottom: 14dp;
+}
+
+/* the grid */
+#eq-grid {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	align-content: flex-start;
+}
+
+/* four to a row (GRID_COLUMNS), with room left for the scrollbar: no gap after the fourth */
+.eq-cell {
+	width: 98dp;
+	height: 98dp;
+	margin-bottom: 10dp;
+}
+
+.eq-cell:nth-child(4n) {
+	margin-right: 0;
+}
+
+#eq-grid {
+	margin-top: 8dp;
+}
+
+/* what the box has now: a mark at its corner */
+.eq-cell.equipped {
+	border-color: #8a9a6a;
+}
+
+.eq-cell.equipped.focused {
+	border-color: #c8dca0;
+}
+
+.eq-detail-slot {
+	font-size: 14dp;
+	letter-spacing: 1dp;
+	color: #8fb0d8;
+	padding: 2dp 0 2dp 0;
+}
+
+.eq-detail-name {
+	font-family: Mincho;
+	font-size: 19dp;
+	color: #f0f4fa;
+	padding-bottom: 5dp;
+	border-bottom: 1dp #22272f;
+	margin-bottom: 6dp;
+}
+
+.eq-detail-name.empty {
+	color: #555d6b;
+}
+
+.eq-detail-note {
+	font-size: 14dp;
+	color: #8fb0d8;
+	margin-bottom: 3dp;
+}
+
+/* nine numbers, three to a row */
+.eq-stat-head {
+	font-size: 13dp;
+	letter-spacing: 1dp;
+	color: #8790a0;
+	margin-top: 6dp;
+	margin-bottom: 2dp;
+}
+
+.eq-stats {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+}
+
+.eq-stat {
+	display: flex;
+	flex-direction: row;
+	width: 33%;
+	font-size: 14dp;
+	padding: 1dp 8dp 1dp 0;
+	box-sizing: border-box;
+}
+
+.eq-stat-label {
+	display: block;
+	flex: 1;
+	color: #8790a0;
+}
+
+.eq-value {
+	color: #dde3ec;
+}
+
+.eq-value.up {
+	color: #a8d890;
+}
+
+.eq-value.down {
+	color: #e0907c;
+}
+
+.eq-arrow {
+	color: #8790a0;
+	margin: 0 3dp;
+}
+
+.eq-facts {
+	margin-top: 6dp;
+}
+
+.eq-fact {
+	display: flex;
+	flex-direction: row;
+	font-size: 15dp;
+	padding: 1dp 0;
+}
+
+.eq-fact > span {
+	display: block;
+	white-space: nowrap;
+}
+
+.eq-fact > span:first-child {
+	flex: 1;
+	color: #8790a0;
+}
+
+.eq-fact.heavy .eq-value {
+	color: #e0907c;
+}
+
+.eq-text {
+	margin-top: 8dp;
+	font-size: 14dp;
+	line-height: 1.4;
+	color: #b8c0cc;
+}
+
+/* ---- The Status page ------------------------------------------------------------------------------------------- */
+.st-scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding-right: 8dp;
+}
+
+.st-gap {
+	margin-top: 14dp;
+}
+
+/* how far toward the next level, point or weapon level */
+.st-bar {
+	height: 3dp;
+	margin: 1dp 0 4dp 0;
+	decorator: horizontal-gradient(#22272f #22272f);
+}
+
+.st-bar-fill {
+	height: 3dp;
+	decorator: horizontal-gradient(#5a7aa8 #a8c4e8);
+}
+
+/* offense and defense side by side */
+.st-table-head, .st-table-row {
+	display: flex;
+	flex-direction: row;
+	font-size: 15dp;
+	padding: 1dp 0;
+}
+
+.st-table-head {
+	font-size: 13dp;
+	letter-spacing: 1dp;
+	color: #8790a0;
+	padding-bottom: 3dp;
+	border-bottom: 1dp #22272f;
+	margin-bottom: 2dp;
+}
+
+.st-table-head span, .st-table-row span {
+	display: block;
+	width: 33%;
+	text-align: right;
+}
+
+.st-table-head span:first-child, .st-table-row span:first-child {
+	text-align: left;
+	color: #8790a0;
+}
+
+.eq-stat.st-half {
+	width: 50%;
+}
+
+.st-line {
+	font-size: 14dp;
+	color: #b8c0cc;
+	padding: 2dp 0;
+}
+
+.st-source {
+	display: block;
+	font-size: 12dp;
+	color: #6f7888;
+}
+
+.eq-fact.bad > span {
+	color: #e0907c;
+}
+
+/* ---- The Items and Magic pages --------------------------------------------------------------------------------- */
+.sc-lines {
+	margin-top: 6dp;
+}
+
+.sc-why {
+	margin-top: 8dp;
+	color: #e0907c;
+}
+
+/* the categories, over the grid: Q and E (the shoulder buttons) step through them */
+#eq-cats {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	margin-top: 8dp;
+}
+
+/* a category's tab: the game's picture of a common one, small (faint, in color when shown), lit along its foot */
+.eq-cat {
+	display: block;
+	position: relative;
+	width: 22dp;
+	height: 24dp;
+	margin: 0 1dp;
+	border-bottom: 2dp #00000000;
+}
+
+.eq-cat kf4-picture {
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 1dp;
+}
+
+.eq-cat:hover {
+	border-bottom-color: #4a5260;
+}
+
+.eq-cat.shown {
+	border-bottom-color: #a8c4e8;
+}
+
+.eq-cat-key {
+	display: block;
+	font-size: 12dp;
+	color: #8790a0;
+	border: 1dp #3e4654;
+	padding: 0 4dp;
+	margin: 0 5dp;
+}
+
+/* what can't be used or cast now, dimmed */
+.eq-dim {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 0;
+	background-color: #000000a8;
+}
+
+/* the right's heading: the size of its rows, in the light blue of the headings */
+.eq-status-head {
+	font-size: 15dp;
+	letter-spacing: 1dp;
+	color: #8fb0d8;
+	margin-bottom: 8dp;
+}
+
+/* ---- The main menu: the game's own buttons down the left, the figure in the middle, the status on the right ------- */
+body.eq-menu-page #eq-info, body.eq-menu-page #eq-slot-line {
+	display: none;
+}
+
+#mm-lines {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	padding-bottom: 20dp;
+}
+
+/* a button: the game's word picture (256 x 64, drawn four times as fine), added to what is under it */
+.mm-line {
+	display: block;
+	position: relative;
+	width: 340dp;
+	height: 85dp;
+	margin: 2dp 0;
+}
+
+.mm-line kf4-picture {
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 0;
+}
+
+.mm-lit {
+	display: none;
+}
+
+.mm-line.focused .mm-plain {
+	display: none;
+}
+
+.mm-line.focused .mm-lit {
+	display: block;
+}
+
+/* the Journal without the journal mod */
+.mm-line.off {
+	opacity: 0.35;
+}
+
+/* the main menu: no figure in the middle, nor its divider */
+body.eq-menu-page kf4-figure, body.eq-menu-page #eq-middle > .ice-left {
+	display: none;
+}
+
+/* the world behind the pages a little dark, not as the player menu's shade (kf4.rcss) */
+#shade {
+	decorator: vertical-gradient(#00000058 #00000078);
+}
+
+/* a small framed box (an item's picture): its wisps reach out less, and its dark panel less far */
+.sc-frame .ice-top, .sc-frame .ice-bottom {
+	left: -16dp;
+	right: -16dp;
+}
+
+.sc-frame .ice-left, .sc-frame .ice-right {
+	top: -20dp;
+	bottom: -12dp;
+}
+
+.sc-frame kf4-panel {
+	left: -14dp;
+	right: -14dp;
+	top: -14dp;
+	bottom: -14dp;
+}

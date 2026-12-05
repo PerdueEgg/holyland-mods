@@ -1,0 +1,4 @@
+# the Journal's plugin builds go in the release zip, not the repository
+mods/*/bin/
+__pycache__/
+*.zip

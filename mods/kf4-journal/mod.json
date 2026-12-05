@@ -1,0 +1,14 @@
+{
+  "name": "Journal",
+  "version": "1.0",
+  "author": "Claude",
+  "description": "A Journal on its own key: a bestiary with each enemy's model, numbers and drops, learned as you meet and kill them; the people you have met and their words; and the lore pages you have read. Kept with each save.",
+  "holyland": "0.4.0",
+  "api": 1,
+  "plugin": { "windows-x64": "bin/windows-x64/journal.dll", "linux-x64": "bin/linux-x64/journal.so" },
+  "settings": [
+    { "key": "show_all", "label": "Show Everything", "type": "toggle", "default": 0,
+      "help": "Every creature, person and chronicle page, as if all were found. Off again brings back what this game has found: nothing is lost." }
+  ],
+  "keys": [ { "key": "open", "label": "Journal", "default": "B" } ]
+}

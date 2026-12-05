@@ -1,0 +1,1135 @@
+{
+ "variants": {
+  "retranslation": "kf4-retranslation"
+ },
+ "bestiary": [
+  {
+   "type": 11,
+   "name": "Beetle",
+   "name_jp": "ランドローラー",
+   "text": "The beetles of the Ancient City are everywhere underfoot, scurrying about and springing at whatever comes near to bite. They charge in straight lines and must turn about to try again.\n\nThis is the smallest of them.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Land Roller",
+    "text": "The beetles of the Ancient City are everywhere underfoot, scurrying about and springing at whatever comes near to bite. They charge in straight lines and must turn about to try again.\n\nThis is the smallest of them."
+   }
+  },
+  {
+   "type": 0,
+   "name": "Maneater",
+   "name_jp": "マントラップ",
+   "text": "A flytrap that has learned to walk, dragging its roots across the ground and lunging with its whole head to bite.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Mantrap",
+    "text": "A flytrap that has learned to walk, dragging its roots across the ground and lunging with its whole head to bite."
+   }
+  },
+  {
+   "type": 85,
+   "name": "Reaper",
+   "name_jp": "リーパー",
+   "text": "A tree twisted by some evil into a thinking thing. It catches its foes with thorned branches up close, and drives its roots up out of the ground beneath those who would get behind it.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Reaper",
+    "text": "A tree twisted by some evil into a thinking thing. It catches its foes with thorned branches up close, and drives its roots up out of the ground beneath those who would get behind it."
+   }
+  },
+  {
+   "type": 42,
+   "name": "Medium Beetle",
+   "name_jp": "ランドローラー(赤)",
+   "text": "A beetle of the Ancient City of middling size, which charges and bites as the others do. Blunt blows break it most readily.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Red Land Roller",
+    "text": "A beetle of the Ancient City of middling size, which charges and bites as the others do. Blunt blows break it most readily."
+   }
+  },
+  {
+   "type": 6,
+   "name": "Spider",
+   "name_jp": "スパイダー",
+   "text": "A spider as broad as a shield. It leaps a great distance to land on its prey and drives in poison with its fangs.\n\nFor all its venom, its body is soft, and it breaks easily once caught on the ground.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Spider",
+    "text": "A spider as broad as a shield. It leaps a great distance to land on its prey and drives in poison with its fangs.\n\nFor all its venom, its body is soft, and it breaks easily once caught on the ground."
+   }
+  },
+  {
+   "type": 2,
+   "name": "Green Slime",
+   "name_jp": "グリーンスライム",
+   "text": "A pool of muck that creeps through damp places. It is hard to reach without stepping close, and blades pass through it to little effect.\n\nThe fluid of its body draws poison out of whatever touches it.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Green Slime",
+    "text": "A pool of muck that creeps through damp places. It is hard to reach without stepping close, and blades pass through it to little effect.\n\nThe fluid of its body draws poison out of whatever touches it."
+   }
+  },
+  {
+   "type": 50,
+   "name": "Roundshield Skeleton Soldier",
+   "name_jp": "スケルトン(剣)",
+   "text": "A skeleton soldier with a sword and a round shield, the bones of some long-dead warrior bound to fight again.\n\nPoints pass between its bones; blunt blows shatter them.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Sword Skeleton",
+    "text": "A skeleton soldier with a sword and a round shield, the bones of some long-dead warrior bound to fight again.\n\nPoints pass between its bones; blunt blows shatter them."
+   }
+  },
+  {
+   "type": 51,
+   "name": "Squareshield Skeleton Soldier",
+   "name_jp": "スケルトン(鎧)",
+   "text": "A skeleton soldier with a sword and a square shield, a little hardier than its fellows.\n\nPoints pass between its bones; blunt blows shatter them.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Armored Skeleton",
+    "text": "A skeleton soldier with a sword and a square shield, a little hardier than its fellows.\n\nPoints pass between its bones; blunt blows shatter them."
+   }
+  },
+  {
+   "type": 54,
+   "name": "Skeleton",
+   "name_jp": "スケルトン",
+   "text": "The bones of the dead, bound to walk without arms or armor. Its reach is short, and it is the least of the skeletons.\n\nPoints pass between its bones; blunt blows shatter them.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Skeleton",
+    "text": "The bones of the dead, bound to walk without arms or armor. Its reach is short, and it is the least of the skeletons.\n\nPoints pass between its bones; blunt blows shatter them."
+   }
+  },
+  {
+   "type": 86,
+   "name": "Crow",
+   "name_jp": "クロウ",
+   "text": "A crow that roosts in the trees around the graveyard behind the church. It does not trouble those who leave it be.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Crow",
+    "text": "A crow that roosts in the trees around the graveyard behind the church. It does not trouble those who leave it be."
+   }
+  },
+  {
+   "type": 3,
+   "name": "Poison Slime",
+   "name_jp": "ポイゾンスライム",
+   "text": "A slime the color of an open wound. It moves as the green slimes do, but its body is steeped in venom, and its touch poisons rather than cures. Blades do it little harm; a heavy blow scatters it.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Poison Slime",
+    "text": "A slime the color of an open wound. It moves as the green slimes do, but its body is steeped in venom, and its touch poisons rather than cures. Blades do it little harm; a heavy blow scatters it."
+   }
+  },
+  {
+   "type": 10,
+   "name": "Blood Bat",
+   "name_jp": "ジャイアントバット",
+   "text": "A small bat that drinks blood. It flits about too quickly to be struck with care, but one solid blow is enough to bring it down. They hunt in flocks.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Giant Bat",
+    "text": "A small bat that drinks blood. It flits about too quickly to be struck with care, but one solid blow is enough to bring it down. They hunt in flocks."
+   }
+  },
+  {
+   "type": 87,
+   "name": "Stool",
+   "name_jp": "ストゥール",
+   "text": "A mushroom twisted into a living thing, which breathes out a cloud of yellow spores when anything comes near. A single blow kills it, but in great numbers they stall the way.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Stool",
+    "text": "A mushroom twisted into a living thing, which breathes out a cloud of yellow spores when anything comes near. A single blow kills it, but in great numbers they stall the way."
+   }
+  },
+  {
+   "type": 56,
+   "name": "Living Dead",
+   "name_jp": "リビングデッド",
+   "text": "The corpse of a miner, raised by the Phagos that lives within it. It shambles with its head lolling back, until it swings its pickaxe with sudden accuracy and strength. It spits poison at its feet.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Living Dead",
+    "text": "The corpse of a miner, raised by the Scarab that lives within it. It shambles with its head lolling back, until it swings its pickaxe with sudden accuracy and strength. It spits poison at its feet."
+   }
+  },
+  {
+   "type": 93,
+   "name": "Expedition Soldier",
+   "name_jp": "遠征隊兵士",
+   "text": "A soldier of the Heladin expedition sent to the ruined palace, who has lost his humanity. He swings a heavy mace in sideways slashes or crushing blows from overhead. Alone they are weak; together they are not.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Expedition Soldier",
+    "text": "A soldier of the Heliodor expedition sent to the ruined palace, who has lost his humanity. He swings a heavy mace in sideways slashes or crushing blows from overhead. Alone they are weak; together they are not."
+   }
+  },
+  {
+   "type": 7,
+   "name": "Giant Spider",
+   "name_jp": "ヒュージスパイダー",
+   "text": "The mistress of the spiders' lair, so vast she clings to the ceiling of her den. She spins webs that blind and bind her prey from afar, and strikes with her great forelegs at whatever comes beneath her.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Huge Spider",
+    "text": "The mistress of the spiders' lair, so vast she clings to the ceiling of her den. She spins webs that blind and bind her prey from afar, and strikes with her great forelegs at whatever comes beneath her."
+   }
+  },
+  {
+   "type": 97,
+   "name": "Lee Maynor",
+   "name_jp": "ジョルジ・カリエフ",
+   "text": "A soldier of the Heladin expedition who has not yet been changed into a creature of the dark. He is wounded and clumsy, and his mace swings slow.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Giorgi Kaliev",
+    "text": "A soldier of the Heliodor expedition who has not yet been changed into a creature of the dark. He is wounded and clumsy, and his mace swings slow."
+   }
+  },
+  {
+   "type": 18,
+   "name": "Phagos",
+   "name_jp": "スカラベ",
+   "text": "A small insect that lives in the dead. It burrows into a corpse and drives it to walk, and when the host is destroyed it scuttles away to find another.\n\nIt cannot fight, and a single wound kills it, but it is very hard to catch.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Scarab",
+    "text": "A small insect that lives in the dead. It burrows into a corpse and drives it to walk, and when the host is destroyed it scuttles away to find another.\n\nIt cannot fight, and a single wound kills it, but it is very hard to catch."
+   }
+  },
+  {
+   "type": 53,
+   "name": "Small Skeleton Archer",
+   "name_jp": "スケルトンアーチャー",
+   "text": "A skeleton archer, quick and accurate at a distance. Its bones are brittle, and a good blow breaks them.\n\nPoints pass between its bones; blunt blows shatter them.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Skeleton Archer",
+    "text": "A skeleton archer, quick and accurate at a distance. Its bones are brittle, and a good blow breaks them.\n\nPoints pass between its bones; blunt blows shatter them."
+   }
+  },
+  {
+   "type": 150,
+   "name": "Roundshield Skeleton Soldier (variant)",
+   "name_jp": "",
+   "text": "A skeleton soldier with a sword and a round shield, raised in other places than the rest of its kind.\n\nPoints pass between its bones; blunt blows shatter them.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Sword Skeleton (variant)",
+    "text": "A skeleton soldier with a sword and a round shield, raised in other places than the rest of its kind.\n\nPoints pass between its bones; blunt blows shatter them."
+   }
+  },
+  {
+   "type": 52,
+   "name": "Axe Skeleton Soldier",
+   "name_jp": "スケルトン(斧)",
+   "text": "A skeleton soldier armed with an axe.\n\nPoints pass between its bones; blunt blows shatter them.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Axe Skeleton",
+    "text": "A skeleton soldier armed with an axe.\n\nPoints pass between its bones; blunt blows shatter them."
+   }
+  },
+  {
+   "type": 22,
+   "name": "Stone Guardian",
+   "name_jp": "ストーンガード",
+   "text": "A guardian of granite set to defend a place, and held to it: it will not follow beyond the ground it keeps. One blow of its fists can crush a man.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Stone Guard",
+    "text": "A guardian of granite set to defend a place, and held to it: it will not follow beyond the ground it keeps. One blow of its fists can crush a man."
+   }
+  },
+  {
+   "type": 92,
+   "name": "Expedition Archer",
+   "name_jp": "遠征隊弓兵",
+   "text": "A soldier of the Heladin expedition, lost to whatever took the rest, who fights still with the bow: sniping from afar and swinging the bow itself when its foes come close.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Expedition Bowman",
+    "text": "A soldier of the Heliodor expedition, lost to whatever took the rest, who fights still with the bow: sniping from afar and swinging the bow itself when its foes come close."
+   }
+  },
+  {
+   "type": 83,
+   "name": "Dark Bird",
+   "name_jp": "ストーク",
+   "text": "A bird of the dark with a human face upon its breast. It hurls fireballs and blades of wind and flies out of reach of any weapon.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Stork",
+    "text": "A bird of the dark with a human face upon its breast. It hurls fireballs and blades of wind and flies out of reach of any weapon."
+   }
+  },
+  {
+   "type": 160,
+   "name": "Widda",
+   "name_jp": "オフディアン(弱)",
+   "text": "A crossbreed of snake and man, with the worst of each. It strikes fast and accurately, stabs with its sword, and leaps back from blows. Its scaled hide turns many weapons.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Lesser Ophidian",
+    "text": "A crossbreed of snake and man, with the worst of each. It strikes fast and accurately, stabs with its sword, and leaps back from blows. Its scaled hide turns many weapons."
+   }
+  },
+  {
+   "type": 9,
+   "name": "Dragon Fly",
+   "name_jp": "インセクター",
+   "text": "A dragonfly the size of a man, its wings sharp enough to cut. It darts in to slash and is gone again before a blade can follow, keeping always just out of reach.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Insecter",
+    "text": "A dragonfly the size of a man, its wings sharp enough to cut. It darts in to slash and is gone again before a blade can follow, keeping always just out of reach."
+   }
+  },
+  {
+   "type": 68,
+   "name": "Earth Elemental",
+   "name_jp": "エレメンタリス(土)",
+   "text": "A spirit of earth in the shape of a beast, quick and fierce. It bites and slashes with razor claws, wounds all around it with a burst of force, and breathes a darkness that blinds.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Earth Elementalis",
+    "text": "A spirit of earth in the shape of a beast, quick and fierce. It bites and slashes with razor claws, wounds all around it with a burst of force, and breathes a darkness that blinds."
+   }
+  },
+  {
+   "type": 67,
+   "name": "Fire Elemental",
+   "name_jp": "エレメンタリス(火)",
+   "text": "A spirit of fire in the shape of a beast, fast and hard to follow. It hurls fireballs before it charges, then tears with its claws.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Fire Elementalis",
+    "text": "A spirit of fire in the shape of a beast, fast and hard to follow. It hurls fireballs before it charges, then tears with its claws."
+   }
+  },
+  {
+   "type": 38,
+   "name": "Lava Face",
+   "name_jp": "ヴォーミ",
+   "text": "A face of rock set in a wall, from whose mouth runs a river of lava that floods the way ahead.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Vomi",
+    "text": "A face of rock set in a wall, from whose mouth runs a river of lava that floods the way ahead."
+   }
+  },
+  {
+   "type": 161,
+   "name": "Small Widda Archer",
+   "name_jp": "オフディアンアーチャー(弱)",
+   "text": "The smaller of the Widda archers, quick and true with the bow. Its arrows numb and freeze in place whatever they strike.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Lesser Ophidian Archer",
+    "text": "The smaller of the Ophidian archers, quick and true with the bow. Its arrows numb and freeze in place whatever they strike."
+   }
+  },
+  {
+   "type": 12,
+   "name": "Critter",
+   "name_jp": "ディガー",
+   "text": "A great, round-bodied beast with heavy hands and a shuffling, waddling gait that belies its speed. It springs a long way to close on its prey, and its bite tears deep.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Digger",
+    "text": "A great, round-bodied beast with heavy hands and a shuffling, waddling gait that belies its speed. It springs a long way to close on its prey, and its bite tears deep."
+   }
+  },
+  {
+   "type": 21,
+   "name": "Living Statue",
+   "name_jp": "リビングスタチュー",
+   "text": "A sculpture of stone brought to life, axe in hand. It swings its great axe at close quarters and hurls a blast of ice from afar.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Living Statue",
+    "text": "A sculpture of stone brought to life, axe in hand. It swings its great axe at close quarters and hurls a blast of ice from afar."
+   }
+  },
+  {
+   "type": 57,
+   "name": "Ancient King",
+   "name_jp": "古王",
+   "text": "An ancient king, now a skeleton of enormous size, who calls lightning down on his foes and spends his strength raising the High Skeletons around him to fight again.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Ancient King",
+    "text": "An ancient king, now a skeleton of enormous size, who calls lightning down on his foes and spends his strength raising the High Skeletons around him to fight again."
+   }
+  },
+  {
+   "type": 164,
+   "name": "Large High Skeleton",
+   "name_jp": "ハイスケルトン(強)",
+   "text": "A skeleton stronger and quicker than the common sort, which swings a two-handed sword overhead and catches its foe on both the downstroke and the upstroke.\n\nThe larger of its kind.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Greater High Skeleton",
+    "text": "A skeleton stronger and quicker than the common sort, which swings a two-handed sword overhead and catches its foe on both the downstroke and the upstroke.\n\nThe larger of its kind."
+   }
+  },
+  {
+   "type": 31,
+   "name": "Slasher",
+   "name_jp": "オーグル",
+   "text": "A small, red demon that leaps aside from every swing and darts back in to strike. Its claws carry a numbing venom that leaves its prey unable to move.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Ogre",
+    "text": "A small, red demon that leaps aside from every swing and darts back in to strike. Its claws carry a numbing venom that leaves its prey unable to move."
+   }
+  },
+  {
+   "type": 168,
+   "name": "Large Skeleton Archer",
+   "name_jp": "スケルトンアーチャー(強)",
+   "text": "A skeleton archer of the belfry, one of those the bell rouses. Its bones are tougher than the common archer's, but there is little left in it to learn from.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Greater Skeleton Archer",
+    "text": "A skeleton archer of the belfry, one of those the bell rouses. Its bones are tougher than the common archer's, but there is little left in it to learn from."
+   }
+  },
+  {
+   "type": 58,
+   "name": "Small High Skeleton",
+   "name_jp": "ハイスケルトン",
+   "text": "A skeleton stronger and quicker than the common sort, which swings a two-handed sword overhead and catches its foe on both the downstroke and the upstroke.\n\nThe smaller of its kind.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "High Skeleton",
+    "text": "A skeleton stronger and quicker than the common sort, which swings a two-handed sword overhead and catches its foe on both the downstroke and the upstroke.\n\nThe smaller of its kind."
+   }
+  },
+  {
+   "type": 43,
+   "name": "Seafang",
+   "name_jp": "シーファング",
+   "text": "A fish with a mouth full of teeth, which swims in schools of eight or ten. One bite tears a great wound; a school can strip a swimmer to the bone.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Sea Fang",
+    "text": "A fish with a mouth full of teeth, which swims in schools of eight or ten. One bite tears a great wound; a school can strip a swimmer to the bone."
+   }
+  },
+  {
+   "type": 19,
+   "name": "Very Large Beetle",
+   "name_jp": "ランドローラー(強)",
+   "text": "One of the beetles of the Ancient City, grown to the size of a calf. It charges in straight lines as the smaller ones do, and bites hard.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Greater Land Roller",
+    "text": "One of the beetles of the Ancient City, grown to the size of a calf. It charges in straight lines as the smaller ones do, and bites hard."
+   }
+  },
+  {
+   "type": 39,
+   "name": "White Beetle",
+   "name_jp": "ランドローラー(氷)",
+   "text": "A pale beetle of the Ancient City, larger than most. Wind cannot touch it, and its shell turns blades and points.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Ice Land Roller",
+    "text": "A pale beetle of the Ancient City, larger than most. Wind cannot touch it, and its shell turns blades and points."
+   }
+  },
+  {
+   "type": 49,
+   "name": "Dark Flower",
+   "name_jp": "ポップシード",
+   "text": "A dreadful flower that is harmless until approached; then it bursts a seed that makes its victim sluggish and blinds him.\n\nIts roots are worth having.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Pop Seed",
+    "text": "A dreadful flower that is harmless until approached; then it bursts a seed that makes its victim sluggish and blinds him.\n\nIts roots are worth having."
+   }
+  },
+  {
+   "type": 80,
+   "name": "Ice Golem",
+   "name_jp": "アイスゴーレム",
+   "text": "A golem of ice that rises out of the ground in the Refinery, ready to strike. It punches and kicks at close quarters and throws shards of ice at a distance.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Ice Golem",
+    "text": "A golem of ice that rises out of the ground in the smeltery, ready to strike. It punches and kicks at close quarters and throws shards of ice at a distance."
+   }
+  },
+  {
+   "type": 34,
+   "name": "Earth King",
+   "name_jp": "オリン・アザガル",
+   "text": "A king of the Earth Folk, armed with a cross-shaped axe whose wounds do not close. Bringing the axe down, he sends a shockwave across the ground, and he breathes ice.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Orin Azagal",
+    "text": "A king of the Earth Folk, armed with a cross-shaped axe whose wounds do not close. Bringing the axe down, he sends a shockwave across the ground, and he breathes ice."
+   }
+  },
+  {
+   "type": 16,
+   "name": "Salamander",
+   "name_jp": "サラマンダ",
+   "text": "A lizard of living fire that flies. It hovers out of a blade's reach and looses fireballs three at a time, or breathes a steady stream of flame.\n\nWater quenches it; fire only feeds it.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Salamander",
+    "text": "A lizard of living fire that flies. It hovers out of a blade's reach and looses fireballs three at a time, or breathes a steady stream of flame.\n\nWater quenches it; fire only feeds it."
+   }
+  },
+  {
+   "type": 14,
+   "name": "Lava Lizard",
+   "name_jp": "ダール",
+   "text": "A lizard born of the lava flows. It breathes flame at a distance, rakes with its claws, and charges to ram with its head, a blow that few can stand against.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Dahl",
+    "text": "A lizard born of the lava flows. It breathes flame at a distance, rakes with its claws, and charges to ram with its head, a blow that few can stand against."
+   }
+  },
+  {
+   "type": 74,
+   "name": "Fire Genie",
+   "name_jp": "カコデーモン",
+   "text": "A bloated genie of flame that dwells beyond the Refinery. It swings its burning arms to throw its foes back, breathes fire, and hurls handfuls of lava that become living Larva where they land.\n\nFire cannot harm it, and earth, wind, light and darkness do little. Water does.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Cacodemon",
+    "text": "A bloated genie of flame that dwells beyond the smeltery. It swings its burning arms to throw its foes back, breathes fire, and hurls handfuls of lava that become living Larva where they land.\n\nFire cannot harm it, and earth, wind, light and darkness do little. Water does."
+   }
+  },
+  {
+   "type": 81,
+   "name": "Larva",
+   "name_jp": "ラーバ",
+   "text": "Lava given a brief, crawling life when the Fire Genie hurls it. It throws balls of fire, and dies away on its own after half a minute.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Lava",
+    "text": "Lava given a brief, crawling life when the Cacodemon hurls it. It throws balls of fire, and dies away on its own after half a minute."
+   }
+  },
+  {
+   "type": 15,
+   "name": "Fire Lord",
+   "name_jp": "イフリーティ",
+   "text": "A lord of flame, and the only one of his kind. He strikes with burning fists and feet, moves faster than the eye can follow, and calls up balls of fire that seek their target.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Ifriti",
+    "text": "A lord of flame, and the only one of his kind. He strikes with burning fists and feet, moves faster than the eye can follow, and calls up balls of fire that seek their target."
+   }
+  },
+  {
+   "type": 152,
+   "name": "Small Beetle",
+   "name_jp": "ランドローラー(小)",
+   "text": "A beetle of the Ancient City, found in the far reaches of its depths. It charges and bites as the others do.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Small Land Roller",
+    "text": "A beetle of the Ancient City, found in the far reaches of its depths. It charges and bites as the others do."
+   }
+  },
+  {
+   "type": 69,
+   "name": "Wind Elemental",
+   "name_jp": "エレメンタリス(風)",
+   "text": "A spirit of wind in the shape of a beast, the weakest of the elementals. It hops forward in short leaps, rakes with its claws, and calls up a whirlwind from afar.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Wind Elementalis",
+    "text": "A spirit of wind in the shape of a beast, the weakest of the Elementalis. It hops forward in short leaps, rakes with its claws, and calls up a whirlwind from afar."
+   }
+  },
+  {
+   "type": 167,
+   "name": "High Skeleton Soldier",
+   "name_jp": "スケルトン(赤)",
+   "text": "A brown-boned skeleton with sword and shield, hardier than the common skeleton soldier. Light does not harm it, but fire and earth do, and blunt blows still shatter it.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Red Skeleton",
+    "text": "A brown-boned skeleton with sword and shield, hardier than the common skeleton soldier. Light does not harm it, but fire and earth do, and blunt blows still shatter it."
+   }
+  },
+  {
+   "type": 66,
+   "name": "Malice",
+   "name_jp": "マリス",
+   "text": "A ghostly thing that wields a huge axe. It rushes in and rams its foes before it swings down to cleave them in two, and breathes a darkness that steals life and sight. In groups they surround their prey and breathe as one.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Malice",
+    "text": "A ghostly thing that wields a huge axe. It rushes in and rams its foes before it swings down to cleave them in two, and breathes a darkness that steals life and sight. In groups they surround their prey and breathe as one."
+   }
+  },
+  {
+   "type": 20,
+   "name": "Giant Beetle",
+   "name_jp": "ヒュージランドローラー",
+   "text": "A beetle of monstrous size that has made a tunnel near the Ancient City its own. It fights as its small kin do, but its bulk makes every charge crushing, and with a blow of its body it brings stones down from the ceiling.\n\nIts shell turns blades and most magic, and earth cannot touch it at all; only a heavy blunt weapon breaks it.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Huge Land Roller",
+    "text": "A beetle of monstrous size that has made a tunnel near the Ancient City its own. It fights as its small kin do, but its bulk makes every charge crushing, and with a blow of its body it brings stones down from the ceiling.\n\nIts shell turns blades and most magic, and earth cannot touch it at all; only a heavy blunt weapon breaks it."
+   }
+  },
+  {
+   "type": 36,
+   "name": "Fadin",
+   "name_jp": "クワイヴ",
+   "text": "A great face of stone set in the walls, which looses arrows of fire at all that come near. Broken, it returns and burns again a few moments later.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Kwaiv",
+    "text": "A great face of stone set in the walls, which looses arrows of fire at all that come near. Broken, it returns and burns again a few moments later."
+   }
+  },
+  {
+   "type": 24,
+   "name": "Living Armor",
+   "name_jp": "リビングアーマー",
+   "text": "An empty suit of armor that moves of its own will. Ordinary weapons cannot harm it: struck, it falls apart into pieces, then rises whole again, and even fallen its gauntlet fights on.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Living Armor",
+    "text": "An empty suit of armor that moves of its own will. Ordinary weapons cannot harm it: struck, it falls apart into pieces, then rises whole again, and even fallen its gauntlet fights on."
+   }
+  },
+  {
+   "type": 78,
+   "name": "Dark Sorcerer",
+   "name_jp": "カオスソーサラー",
+   "text": "A sorcerer of the dark, keeper of his own hall. He drains the magic of his foes, calls spears out of the walls, looses a ring of homing arrows, and heaves the floor up to throw his enemies against the ceiling.\n\nMagic of fire, earth, wind, water and darkness does him little harm.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Chaos Sorcerer",
+    "text": "A sorcerer of the dark, keeper of his own hall. He drains the magic of his foes, calls spears out of the walls, looses a ring of homing arrows, and heaves the floor up to throw his enemies against the ceiling.\n\nMagic of fire, earth, wind, water and darkness does him little harm."
+   }
+  },
+  {
+   "type": 37,
+   "name": "Master Fadin",
+   "name_jp": "クワイヴマスター",
+   "text": "The master of the Fadins, alike in every way but in the life it holds. The others are bound to it: when it is broken, they are broken too.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Kwaiv Master",
+    "text": "The master of the Kwaivs, alike in every way but in the life it holds. The others are bound to it: when it is broken, they are broken too."
+   }
+  },
+  {
+   "type": 82,
+   "name": "Dark Puppet",
+   "name_jp": "マジシャンドール",
+   "text": "A puppet of the dark in the shape of a floating, mummified woman, one of the pair that guard the Dark Sorcerer's hall. It attacks with a green cloud of dark magic and with wicked claws.\n\nMagic of fire, earth, wind, water and darkness does it little harm; light does.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Magician Doll",
+    "text": "A puppet of the dark in the shape of a floating, mummified woman, one of the pair that guard the Chaos Sorcerer's hall. It attacks with a green cloud of dark magic and with wicked claws.\n\nMagic of fire, earth, wind, water and darkness does it little harm; light does."
+   }
+  },
+  {
+   "type": 44,
+   "name": "Large Widda",
+   "name_jp": "オフディアン",
+   "text": "A Widda grown larger and stronger than the others of its kind, and as vicious.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Ophidian",
+    "text": "An Ophidian grown larger and stronger than the others of its kind, and as vicious."
+   }
+  },
+  {
+   "type": 41,
+   "name": "Aqualizard",
+   "name_jp": "アクアリザード",
+   "text": "A lizard of vast size, with no arms and a slow, heavy look. Its tongue reaches a great distance and drags its prey toward it; its tail sweeps behind it; and it breathes a blast of water from afar.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Aqua Lizard",
+    "text": "A lizard of vast size, with no arms and a slow, heavy look. Its tongue reaches a great distance and drags its prey toward it; its tail sweeps behind it; and it breathes a blast of water from afar."
+   }
+  },
+  {
+   "type": 70,
+   "name": "Water Elemental",
+   "name_jp": "エレメンタリス(水)",
+   "text": "A spirit of water in the shape of a beast, the most dangerous of the elementals. It throws balls of water two at a time, spread so that one will find its mark.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Water Elementalis",
+    "text": "A spirit of water in the shape of a beast, the most dangerous of the Elementalis. It throws balls of water two at a time, spread so that one will find its mark."
+   }
+  },
+  {
+   "type": 84,
+   "name": "Para Stool",
+   "name_jp": "スナッパー",
+   "text": "A mushroom of a deeper red than the common Stool, whose spores numb the body for a few moments. Alone it is easy to cut down; among others, the paralysis it leaves is deadly.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Snapper",
+    "text": "A mushroom of a deeper red than the common Stool, whose spores numb the body for a few moments. Alone it is easy to cut down; among others, the paralysis it leaves is deadly."
+   }
+  },
+  {
+   "type": 98,
+   "name": "Widda (variant)",
+   "name_jp": "",
+   "text": "A Widda stronger than any other of its kind, a guardian kept apart from the rest.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Ophidian Guardian",
+    "text": "An Ophidian stronger than any other of its kind, a guardian kept apart from the rest."
+   }
+  },
+  {
+   "type": 55,
+   "name": "Zombie",
+   "name_jp": "ゾンビファイター",
+   "text": "A towering corpse in armor, risen in the fortress by the sea. It is quick, holds a great store of life, and swings a sword in fast slashes or slow, crushing blows from overhead.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Zombie Fighter",
+    "text": "A towering corpse in armor, risen in the fortress by the sea. It is quick, holds a great store of life, and swings a sword in fast slashes or slow, crushing blows from overhead."
+   }
+  },
+  {
+   "type": 40,
+   "name": "Makara",
+   "name_jp": "マカラ",
+   "text": "A misbegotten thing between man and fish, strong and quick. It hides itself in mist before it leaps to slash at its prey, and lives in the water, where flames will not burn.\n\nWater cannot harm it.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Makara",
+    "text": "A misbegotten thing between man and fish, strong and quick. It hides itself in mist before it leaps to slash at its prey, and lives in the water, where flames will not burn.\n\nWater cannot harm it."
+   }
+  },
+  {
+   "type": 13,
+   "name": "Snake",
+   "name_jp": "ワインダー",
+   "text": "A serpent of the ruins, thin and quick. Its bite carries poison, though it is more a nuisance than a danger.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Winder",
+    "text": "A serpent of the ruins, thin and quick. Its bite carries poison, though it is more a nuisance than a danger."
+   }
+  },
+  {
+   "type": 46,
+   "name": "Large Widda Archer",
+   "name_jp": "オフディアンアーチャー",
+   "text": "The larger of the Widda archers, quick and true with the bow. Its arrows numb and freeze in place whatever they strike.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Ophidian Archer",
+    "text": "The larger of the Ophidian archers, quick and true with the bow. Its arrows numb and freeze in place whatever they strike."
+   }
+  },
+  {
+   "type": 17,
+   "name": "Widdacona",
+   "name_jp": "ヒュージワインダー",
+   "text": "A serpent of monstrous size, one of the guardians of the Widda Queen. It bites, breathes poison, and swings its great head to batter its foes against the walls.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Huge Winder",
+    "text": "A serpent of monstrous size, one of the guardians of Queen Veranice. It bites, breathes poison, and swings its great head to batter its foes against the walls."
+   }
+  },
+  {
+   "type": 25,
+   "name": "Golden Statue",
+   "name_jp": "ゴールドスタチュー",
+   "text": "A golden colossus, one of two that guard the Widda Queen's staff in the fortress of the Widdas. It strikes with fists that can kill outright, and fires bolts of energy that turn corners to find their mark.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Gold Statue",
+    "text": "A golden colossus, one of two that guard Queen Veranice's staff in the fortress of the Ophidians. It strikes with fists that can kill outright, and fires bolts of energy that turn corners to find their mark."
+   }
+  },
+  {
+   "type": 30,
+   "name": "Watcher",
+   "name_jp": "ストールン",
+   "text": "A great eye kept in a stone shell upon a pedestal, set to watch over a path. When something crosses its gaze it opens and draws away the intruder's magic.\n\nIt has no means of fighting, and breaks after a few blows from behind.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Stolen",
+    "text": "A great eye kept in a stone shell upon a pedestal, set to watch over a path. When something crosses its gaze it opens and draws away the intruder's magic.\n\nIt has no means of fighting, and breaks after a few blows from behind."
+   }
+  },
+  {
+   "type": 62,
+   "name": "Ancient Mummy",
+   "name_jp": "アデプト・マミー",
+   "text": "A mummy of an older making, weaker in body than the others but more dangerous: it fights with a staff and with spells that poison and darken the eyes.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Adept Mummy",
+    "text": "A mummy of an older making, weaker in body than the others but more dangerous: it fights with a staff and with spells that poison and darken the eyes."
+   }
+  },
+  {
+   "type": 5,
+   "name": "Scorpion",
+   "name_jp": "アイアンシザー",
+   "text": "A scorpion grown to the size of a cart. It scuttles from side to side and lashes its great tail at anything in reach, quicker than its bulk suggests.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Iron Scissor",
+    "text": "A scorpion grown to the size of a cart. It scuttles from side to side and lashes its great tail at anything in reach, quicker than its bulk suggests."
+   }
+  },
+  {
+   "type": 61,
+   "name": "Mummy",
+   "name_jp": "マミー",
+   "text": "A corpse preserved after death and raised by dark magic, impossibly tall. Its long reach and heavy blows make it dangerous, but it is slow.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Mummy",
+    "text": "A corpse preserved after death and raised by dark magic, impossibly tall. Its long reach and heavy blows make it dangerous, but it is slow."
+   }
+  },
+  {
+   "type": 45,
+   "name": "Widda Queen",
+   "name_jp": "女王ベラニス",
+   "text": "The queen of the Widdas, a great serpent-woman. She poisons with her fists and her breath, rams with her head, and calls down lightning from afar.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Queen Veranice",
+    "text": "The queen of the Ophidians, a great serpent-woman. She poisons with her fists and her breath, rams with her head, and calls down lightning from afar."
+   }
+  },
+  {
+   "type": 171,
+   "name": "Greater Widda Archer",
+   "name_jp": "",
+   "text": "A Widda archer stronger than the others of its kind.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Greater Ophidian Archer",
+    "text": "An Ophidian archer stronger than the others of its kind."
+   }
+  },
+  {
+   "type": 165,
+   "name": "Small Acid Crawler",
+   "name_jp": "ブラッドウェア(小)",
+   "text": "A long, reptilian crawler that lunges head first and bites, then breathes out a gas of searing acid. The smaller of its kind.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Small Bloodware",
+    "text": "A long, reptilian crawler that lunges head first and bites, then breathes out a gas of searing acid. The smaller of its kind."
+   }
+  },
+  {
+   "type": 47,
+   "name": "Skull",
+   "name_jp": "スクライル",
+   "text": "A disembodied dead head, floating in a globe of purple darkness. It rams its foes to sap them with dark power, then breathes a poisonous fume.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Skryll",
+    "text": "A disembodied dead head, floating in a globe of purple darkness. It rams its foes to sap them with dark power, then breathes a poisonous fume."
+   }
+  },
+  {
+   "type": 27,
+   "name": "Sol",
+   "name_jp": "ゾル",
+   "text": "A creature of the drowned city of the Dark Folk, its body swollen and soft. It looks harmless, but its arms strike hard, and it traps its prey in bubbles under the water while the breath runs out.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Zol",
+    "text": "A creature of the drowned city of the Dark Ones, its body swollen and soft. It looks harmless, but its arms strike hard, and it traps its prey in bubbles under the water while the breath runs out."
+   }
+  },
+  {
+   "type": 73,
+   "name": "Dark Soldier",
+   "name_jp": "デーモンファイター",
+   "text": "A soldier of the dark that bounds into battle with its claws bared, covering great distances in its loping run and lunging forward as it strikes.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Demon Fighter",
+    "text": "A soldier of the dark that bounds into battle with its claws bared, covering great distances in its loping run and lunging forward as it strikes."
+   }
+  },
+  {
+   "type": 33,
+   "name": "Malformed Giant",
+   "name_jp": "ポイゾンジャイアント",
+   "text": "A giant twisted out of its shape, bloated and misjoined. Its strength is undiminished.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Poison Giant",
+    "text": "A giant twisted out of its shape, bloated and misjoined. Its strength is undiminished."
+   }
+  },
+  {
+   "type": 151,
+   "name": "Blue Spider",
+   "name_jp": "ヒュージスパイダー(強)",
+   "text": "A spider of enormous size, twice the bulk of the common kind and many times its strength. It leaps upon its prey and poisons with its fangs as the smaller spiders do.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Greater Huge Spider",
+    "text": "A spider of enormous size, twice the bulk of the common kind and many times its strength. It leaps upon its prey and poisons with its fangs as the smaller spiders do."
+   }
+  },
+  {
+   "type": 76,
+   "name": "Dark Archer",
+   "name_jp": "ファントムレディ",
+   "text": "A warrior woman of the dark, who shoots arrows laden with dark power from afar, and kicks at close quarters. She is not strong in body.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Phantom Lady",
+    "text": "A warrior woman of the dark, who shoots arrows laden with dark power from afar, and kicks at close quarters. She is not strong in body."
+   }
+  },
+  {
+   "type": 32,
+   "name": "Giant",
+   "name_jp": "レッサージャイアント",
+   "text": "One of the dark giants. Those that carry clubs swing them before and behind and shake the ground with their stamping; those without strike with poison in their fists, claws and breath.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Lesser Giant",
+    "text": "One of the dark giants. Those that carry clubs swing them before and behind and shake the ground with their stamping; those without strike with poison in their fists, claws and breath."
+   }
+  },
+  {
+   "type": 29,
+   "name": "Lava Face (variant)",
+   "name_jp": "",
+   "text": "A face of rock set in a wall, from whose mouth blows gusts of wind.",
+   "zoom": 1.0,
+   "record": [
+    33,
+    45
+   ],
+   "retranslation": {
+    "name": "Greater Vomi",
+    "text": "A face of rock set in a wall, from whose mouth blows gusts of wind."
+   }
+  },
+  {
+   "type": 8,
+   "name": "Large Acid Crawler",
+   "name_jp": "ブラッドウェア",
+   "text": "A long, reptilian crawler that lunges head first and bites, then breathes out a gas of searing acid. It is rarely seen, and slow to die.\n\nThe larger of its kind.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Bloodware",
+    "text": "A long, reptilian crawler that lunges head first and bites, then breathes out a gas of searing acid. It is rarely seen, and slow to die.\n\nThe larger of its kind."
+   }
+  },
+  {
+   "type": 35,
+   "name": "Genan",
+   "name_jp": "ゲネア",
+   "text": "A slime that has taken the shape of a man, slow, but able to stretch its arms a long way to strike. It has no magic, and defense of note, and blades cut it deeply, but it holds a great deal of life.\n\nIt is one of the things Serrak Rezmach made.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Genea",
+    "text": "A slime that has taken the shape of a man, slow, but able to stretch its arms a long way to strike. It has no magic, and defense of note, and blades cut it deeply, but it holds a great deal of life.\n\nIt is one of the things Serrak Sou made."
+   }
+  },
+  {
+   "type": 64,
+   "name": "Giant Leader",
+   "name_jp": "ヘルジャイアント",
+   "text": "The chief of the dark giants, who brings his great hammer down with thunderous force, and in his rage spins to strike with three blasts that few can survive.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Hell Giant",
+    "text": "The chief of the dark giants, who brings his great hammer down with thunderous force, and in his rage spins to strike with three blasts that few can survive."
+   }
+  },
+  {
+   "type": 75,
+   "name": "Greater Demon",
+   "name_jp": "グレーターデーモン",
+   "text": "A demon of the dark that freezes with its breath and knows the spell Dark Matter. Struck by magic, it raises a shield that turns spells aside, but blades it cannot stop.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Greater Demon",
+    "text": "A demon of the dark that freezes with its breath and knows the spell Dark Matter. Struck by magic, it raises a shield that turns spells aside, but blades it cannot stop."
+   }
+  },
+  {
+   "type": 23,
+   "name": "Sentinel",
+   "name_jp": "センチネル",
+   "text": "One of three four-armed giants that guard the way to the king's throne, each arm bearing a great sword. Up close they strike in quick succession; from afar they loose a shockwave keen enough to cut through armor.\n\nBlades and light do them little harm.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Sentinel",
+    "text": "One of three four-armed giants that guard the way to the king's throne, each arm bearing a great sword. Up close they strike in quick succession; from afar they loose a shockwave keen enough to cut through armor.\n\nBlades and light do them little harm."
+   }
+  },
+  {
+   "type": 72,
+   "name": "Dark Knight",
+   "name_jp": "ダークナイト",
+   "text": "The knight of darkness, who struck down Lord Myu, the deadliest of all the creatures held in the old jail. He is swift and sure with a spear laden with dark power, casts an eclipse that drains the life of his foes, and his charge cannot be escaped.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Dark Knight",
+    "text": "The knight of darkness, who struck down Sphora Myu, the deadliest of all the creatures held in the old jail. He is swift and sure with a spear laden with dark power, casts an eclipse that drains the life of his foes, and his charge cannot be escaped."
+   }
+  },
+  {
+   "type": 59,
+   "name": "Minion",
+   "name_jp": "ミニオン",
+   "text": "A two-headed hound of the dark, black and red, that runs circles around its prey and bites at its flanks. Each of its heads breathes fire.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Minion",
+    "text": "A two-headed hound of the dark, black and red, that runs circles around its prey and bites at its flanks. Each of its heads breathes fire."
+   }
+  },
+  {
+   "type": 71,
+   "name": "Dark Succubus",
+   "name_jp": "ファントムクイーン",
+   "text": "A witch of the dark, the mightiest of all that serve the Dark One save one. She guards the altar of darkness, calls down lightning, and reaps with a great scythe, and six Dark Archers stand with her.\n\nMagic of fire, earth, wind, water and darkness does her little harm; light does.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Phantom Queen",
+    "text": "A witch of the dark, the mightiest of all that serve the King of Darkness save one. She guards the altar of darkness, calls down lightning, and reaps with a great scythe, and six Phantom Ladies stand with her.\n\nMagic of fire, earth, wind, water and darkness does her little harm; light does."
+   }
+  },
+  {
+   "type": 157,
+   "name": "Mutant Ceiling",
+   "name_jp": "ウィアードシリング",
+   "text": "One of the mutated things of the Dark Reality, which hangs from the ceiling and cannot move from its place. It breathes a poisonous muck on those beneath.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Weird Ceiling",
+    "text": "One of the mutated things of the Dark Reality, which hangs from the ceiling and cannot move from its place. It breathes a poisonous muck on those beneath."
+   }
+  },
+  {
+   "type": 155,
+   "name": "Mutant Wall",
+   "name_jp": "ウィアードウォール",
+   "text": "One of the mutated things of the Dark Reality, a face set into the wall. It cannot move from its place, but springs out a good distance to bite and breathes a deadly poison.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Weird Wall",
+    "text": "One of the mutated things of the Dark Reality, a face set into the wall. It cannot move from its place, but springs out a good distance to bite and breathes a deadly poison."
+   }
+  },
+  {
+   "type": 156,
+   "name": "Mutant Floor",
+   "name_jp": "ウィアードフロア",
+   "text": "One of the mutated things of the Dark Reality, and the only one that moves, hiding in holes in the floor. It is strong in body and hard to kill, but slow.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Weird Floor",
+    "text": "One of the mutated things of the Dark Reality, and the only one that moves, hiding in holes in the floor. It is strong in body and hard to kill, but slow."
+   }
+  },
+  {
+   "type": 158,
+   "name": "Lava Bird",
+   "name_jp": "フライア",
+   "text": "A great dragon-like bird of the Dark Reality, the companion of the Onyxes. It drops bombs of fire on its foes as it passes, and flies low only to strike.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Flyer",
+    "text": "A great dragon-like bird of the Dark Reality, the companion of the Onyxes. It drops bombs of fire on its foes as it passes, and flies low only to strike."
+   }
+  },
+  {
+   "type": 159,
+   "name": "Onyx",
+   "name_jp": "オニキス",
+   "text": "A huge thing of the Dark Reality, the chief of those that bar the way to its end. It spreads a dark cloud from one hand and seizes and crushes its prey with the other.",
+   "zoom": 1.0,
+   "retranslation": {
+    "name": "Onyx",
+    "text": "A huge thing of the Dark Reality, the chief of those that bar the way to its end. It spreads a dark cloud from one hand and seizes and crushes its prey with the other."
+   }
+  },
+  {
+   "type": 99,
+   "name": "Dark One",
+   "name_jp": "",
+   "text": "The Dark One, for whom the Dark Folk have waited, the end of all that has been fought through.",
+   "zoom": 1.0,
+   "light": [
+    40,
+    0
+   ],
+   "retranslation": {
+    "name": "King of Darkness",
+    "text": "The King of Darkness, for whom the Dark Ones have waited, the end of all that has been fought through."
+   }
+  }
+ ],
+ "people": [
+  7,
+  8,
+  6,
+  4,
+  5,
+  13,
+  3,
+  15,
+  22,
+  20,
+  26,
+  36,
+  30,
+  19,
+  9,
+  2,
+  21,
+  12,
+  32,
+  33,
+  35,
+  34,
+  28,
+  24,
+  18,
+  {
+   "page": 31,
+   "object": [
+    34,
+    36
+   ],
+   "light": [
+    0.75,
+    1.05,
+    1.4
+   ]
+  },
+  40,
+  42,
+  43
+ ]
+}

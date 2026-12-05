@@ -1,0 +1,386 @@
+/* The journal mod's page in the look of the equipment mod's pages (kf4.rcss: its keys, its colors; ice on cold iron):
+   the whole screen over the world (dimmed by the game behind the page: src/journal_model.c), the list on the left, the
+   model's box and the words in the middle, the numbers on the right. */
+
+#j-screen {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	box-sizing: border-box;
+	padding: 26dp 56dp 18dp 56dp;
+	display: flex;
+	flex-direction: column;
+}
+
+/* ---- The title and its tabs ---------------------------------------------------------------------------------- */
+#j-head {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-end;
+	padding: 0 0 12dp 4dp;
+}
+
+#j-title {
+	font-family: Mincho;
+	font-size: 34dp;
+	color: #a8c4e8;
+	letter-spacing: 4dp;
+	margin-right: 28dp;
+}
+
+#tabs {
+	display: flex;
+	flex-direction: row;
+	padding-bottom: 4dp;
+}
+
+jtab {
+	display: block;
+	font-family: Mincho;
+	font-size: 19dp;
+	letter-spacing: 1dp;
+	color: #8790a0;
+	padding: 2dp 8dp 3dp 8dp;
+	margin-right: 4dp;
+	decorator: vertical-gradient(#12151ab0 #0a0c0fb0);
+}
+
+jtab:hover {
+	color: #c8d6ea;
+}
+
+jtab.selected {
+	color: #f0f4fa;
+	decorator: vertical-gradient(#2a3546d0 #161b24d0);
+}
+
+#j-body {
+	display: flex;
+	flex-direction: row;
+	flex: 1;
+	min-height: 0;
+}
+
+/* ---- The left: the list ---------------------------------------------------------------------------------------- */
+#j-list-panel {
+	width: 330dp;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	padding: 6dp 16dp 10dp 4dp;
+}
+
+#j-list {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding-right: 6dp;
+}
+
+entry {
+	display: flex;
+	flex-direction: row;
+	height: 35dp;
+	align-items: center;
+	padding: 0 8dp 0 4dp;
+	font-size: 18dp;
+	color: #dde3ec;
+}
+
+entry:hover {
+	color: #ffffff;
+}
+
+entry number {
+	display: block;
+	width: 32dp;
+	color: #8790a0;
+	text-align: right;
+	margin-right: 10dp;
+	font-size: 15dp;
+}
+
+entry name {
+	display: block;
+	flex: 1;
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+entry.unknown name {
+	color: #555d6b;
+}
+
+entry.focused {
+	decorator: horizontal-gradient(#a8c4e830 #a8c4e800);
+	color: #f0f4fa;
+}
+
+/* ---- The game's wisps of ice (menu/menu.tmx: kf4.rcss's game-edges sprites) round a framed part, and down the
+   middle's left as a divider; plain rules without the game's art ---------------------------------------------- */
+.j-framed {
+	position: relative;
+	z-index: 0; /* (its own stacking: the dark panel under its content) */
+	box-sizing: border-box;
+	border: 1dp #2f3540;
+}
+
+/* the dark panel behind a framed box (src/panel.hpp): a little past the ice, fading out at its edges, lighter toward
+   its foot, as the game's own boxes. Round the model's box only its edge (hole): inside, the game darkens the box
+   itself (src/journal_model.c), under the model */
+jr-panel {
+	display: block;
+	position: absolute;
+	left: -22dp;
+	right: -22dp;
+	top: -22dp;
+	bottom: -22dp;
+	z-index: -1;
+}
+
+body.game-art .j-framed {
+	border-width: 0;
+}
+
+.ice {
+	display: none;
+	position: absolute;
+	image-color: #ffffffc0;
+}
+
+body.game-art .ice {
+	display: block;
+}
+
+/* (the wisps cross at the corners and reach a little past them, as the game's frames) */
+.ice-top {
+	top: -14dp;
+	left: -30dp;
+	right: -30dp;
+	height: 30dp;
+	decorator: image(game-edge-top);
+}
+
+.ice-bottom {
+	bottom: -14dp;
+	left: -30dp;
+	right: -30dp;
+	height: 30dp;
+	decorator: image(game-edge-bottom flip-horizontal);
+}
+
+.ice-left, .ice-right {
+	top: -34dp; /* (a little higher than centred: the side wisps' picture sits low in its frame) */
+	bottom: -26dp;
+	width: 24dp;
+	decorator: image(game-edge-side);
+}
+
+.ice-left { left: -12dp; }
+#j-middle > .ice-left { top: 0; bottom: 0; } /* (the middle's divider: its own height) */
+.ice-right { right: -12dp; }
+
+/* ---- The middle: the model's box, the words under it ---------------------------------------------------------- */
+#j-middle {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	margin: 0 30dp 0 10dp;
+	border-left: 1dp #2f3540;
+}
+
+body.game-art #j-middle {
+	border-width: 0;
+}
+
+/* the box: as wide as the middle allows, up to near square */
+/* (clear of the divider on its left and the right's frame) */
+#j-stage {
+	flex: 16 1 0;
+	min-height: 0;
+	margin: 14dp 36dp 0 50dp;
+}
+
+#j-stage.hidden {
+	display: none;
+}
+
+/* where the game draws the model, the whole box: its edges along the middle of the wisps (see-through; the game
+   darkens it) */
+#j-model {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 0;
+}
+
+#j-text {
+	flex: 9 1 0;
+	min-height: 0;
+	overflow-y: auto;
+	margin-top: 30dp;
+	padding: 0 14dp 0 46dp;
+	font-size: 17dp;
+	line-height: 1.45;
+}
+
+/* the Chronicle: no model, the words a narrower column for reading, a wide margin on the right */
+#j-text.full {
+	flex: 1;
+	margin-top: 8dp;
+	box-sizing: border-box; /* (the margins inside its width, not added to it) */
+	width: 100%;
+	padding: 0 32% 0 60dp;
+}
+
+#j-text h2, #j-side h2 {
+	font-family: Mincho;
+	font-size: 22dp;
+	color: #a8c4e8;
+	padding-bottom: 5dp;
+	border-bottom: 1dp #22272f;
+	margin-bottom: 8dp;
+}
+
+#j-text h3 {
+	font-family: Mincho;
+	font-size: 15dp;
+	letter-spacing: 1dp;
+	color: #8fb0d8;
+	margin-top: 10dp;
+	margin-bottom: 4dp;
+}
+
+#j-text p, #j-side p {
+	margin-bottom: 8dp;
+	color: #dde3ec;
+}
+
+#j-text p.dim, #j-side p.dim {
+	color: #8790a0;
+	font-style: italic;
+}
+
+/* a line heard (the Recollection's right) */
+#j-side p.line {
+	padding-left: 12dp;
+	border-left: 2dp #2f3540;
+	color: #b4bccb;
+	font-size: 15dp;
+	line-height: 1.4;
+}
+
+/* ---- The right: the numbers, or the words heard ---------------------------------------------------------------- */
+#j-detail {
+	width: 380dp;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	margin: 14dp 6dp 30dp 0;
+}
+
+#j-detail.hidden {
+	display: none;
+}
+
+#j-side {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	overflow-y: auto;
+	font-size: 16dp;
+	padding: 16dp 22dp 12dp 22dp;
+}
+
+stat {
+	display: flex;
+	flex-direction: row;
+	height: 23dp;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+stat label {
+	flex: 1;
+	color: #dde3ec;
+}
+
+stat value {
+	color: #e4ecf6;
+}
+
+/* the number killed at the panel's foot */
+stat.killed {
+	margin-top: auto;
+	padding-top: 6dp;
+	border-top: 1dp #22272f;
+	height: 30dp;
+}
+
+stat.sub label {
+	padding-left: 14dp;
+	color: #b4bccb;
+}
+
+stat.weak value {
+	color: #c4875a;
+}
+
+stat.strong value {
+	color: #8fb0d8;
+}
+
+stat.immune value {
+	color: #c8d8ee;
+}
+
+group {
+	display: block;
+	flex-shrink: 0;
+	font-size: 14dp;
+	letter-spacing: 1dp;
+	color: #8fb0d8;
+	border-bottom: 1dp #22272f;
+	margin-top: 7dp;
+	margin-bottom: 2dp;
+	padding-bottom: 2dp;
+}
+
+group.first {
+	margin-top: 0;
+}
+
+/* ---- The foot: the completion on the left, the keys in the middle --------------------------------------------- */
+#j-foot {
+	position: relative;
+	border-top: 1dp #22272f;
+}
+
+#j-foot #prompts {
+	border-width: 0;
+}
+
+#j-progress {
+	position: absolute;
+	left: 14dp;
+	top: 8dp;
+	font-family: Mincho;
+	font-size: 16dp;
+	color: #a8c4e8;
+}
+
+/* the shade over the world, as the other menus' (src/journal_ui.cpp: ShadeElement) */
+#j-shade {
+	display: block;
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+}

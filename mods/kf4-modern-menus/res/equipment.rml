@@ -1,0 +1,33 @@
+<rml>
+<head>
+	<title>Equipment</title>
+	<link type="text/rcss" href="kf4.rcss"/>
+	<link type="text/rcss" href="equipment.rcss"/>
+</head>
+<!-- The equipment mod's pages (src/equipment_ui.cpp fills the parts by id), the whole screen over the held world, in
+     three parts: on the left the boxes, a grid or the character; in the middle, the widest, the figure (kf4-figure:
+     drawn by the mod, src/figure.cpp) with what is focused over it, or on the Items and Magic pages the focused item
+     with its picture (kf4-picture) in a frame of the game's own wisps of ice (menu/menu.tmx, as the player menu's
+     window has them: kf4.rcss); on the right, the narrowest, the character's status in the same frame. -->
+<body>
+	<div id="shade"></div>
+	<div id="eq-screen">
+		<div id="eq-title"></div>
+		<div id="eq-body">
+			<div id="eq-left-column"><div id="eq-slot-line"></div><div id="eq-left"></div></div>
+			<div id="eq-middle">
+				<div class="ice ice-left"></div>
+				<kf4-figure id="eq-figure"/>
+				<div id="eq-info"></div>
+			</div>
+			<div id="eq-detail" class="eq-framed">
+				<kf4-panel/>
+				<div class="ice ice-top"></div><div class="ice ice-bottom"></div>
+				<div class="ice ice-left"></div><div class="ice ice-right"></div>
+				<div id="eq-right"></div>
+			</div>
+		</div>
+		<div id="prompts"></div>
+	</div>
+</body>
+</rml>

@@ -1,0 +1,44 @@
+{
+  "name": "Modern Menus",
+  "version": "1.0",
+  "author": "Claude",
+  "description": "All of the game's menus remade in the style of Dark Souls and Elden Ring: a main menu in place of the game's, with Equipment (slot boxes, item grids and your character in their gear, with the weapon swap's slots), Status (with records kept with each save), Items, Magic and Arrange pages. Its Journal line needs the Journal mod.",
+  "holyland": "0.4.0",
+  "api": 1,
+  "plugin": {
+    "windows-x64": "bin/windows-x64/modern_menus.dll",
+    "linux-x64": "bin/linux-x64/modern_menus.so"
+  },
+  "settings": [
+    {
+      "key": "replace_menu",
+      "label": "Replace the Game's Menu",
+      "type": "toggle",
+      "default": 1,
+      "help": "The game's menu button opens this mod's main menu in place of the game's own. Its System line opens the game's own menu."
+    }
+  ],
+  "keys": [
+    {
+      "key": "menu",
+      "label": "Main Menu"
+    },
+    {
+      "key": "open",
+      "label": "Equipment",
+      "default": "E"
+    },
+    {
+      "key": "items",
+      "label": "Items"
+    },
+    {
+      "key": "magic",
+      "label": "Magic"
+    },
+    {
+      "key": "arrange",
+      "label": "Arrange"
+    }
+  ]
+}

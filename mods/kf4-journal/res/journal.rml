@@ -1,0 +1,45 @@
+<rml>
+<head>
+	<title>Journal</title>
+	<link type="text/rcss" href="kf4.rcss"/>
+	<link type="text/rcss" href="journal.rcss"/>
+</head>
+<!-- The journal mod's page (src/journal_ui.cpp fills the parts by id), the whole screen over the held world, laid out as
+     the equipment mod's pages: the title and its tabs, then the list on the left; in the middle the model's box, framed
+     in the game's wisps of ice (menu/menu.tmx: kf4.rcss), with the entry's words under it; on the right, in the same
+     frame, its numbers (the Bestiary) or the words heard (the Recollection); and along the foot the completion and the
+     keys. The game dims the world behind the page and draws the model where #j-model is (left see-through:
+     src/journal_model.c), its box darker. -->
+<body>
+	<jr-shade id="j-shade"/>
+	<div id="j-screen">
+		<div id="j-head">
+			<div id="j-title">Journal</div>
+			<div id="tabs"></div>
+		</div>
+		<div id="j-body">
+			<div id="j-list-panel"><div id="j-list"></div></div>
+			<div id="j-middle">
+				<div class="ice ice-left"></div>
+				<div id="j-stage" class="j-framed">
+					<jr-panel class="j-ring" hole="22"/>
+					<div class="ice ice-top"></div><div class="ice ice-bottom"></div>
+					<div class="ice ice-left"></div><div class="ice ice-right"></div>
+					<div id="j-model"></div>
+				</div>
+				<div id="j-text"></div>
+			</div>
+			<div id="j-detail" class="j-framed">
+				<jr-panel/>
+				<div class="ice ice-top"></div><div class="ice ice-bottom"></div>
+				<div class="ice ice-left"></div><div class="ice ice-right"></div>
+				<div id="j-side"></div>
+			</div>
+		</div>
+		<div id="j-foot">
+			<div id="j-progress"></div>
+			<div id="prompts"></div>
+		</div>
+	</div>
+</body>
+</rml>
