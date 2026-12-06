@@ -281,7 +281,9 @@ void move(int dx, int dy) {
 }
 
 // ---- Pictures: the game's own (figure.hpp's picture), as an element: <kf4-picture code="N"/> --------------------------
-std::map<int, Rml::CallbackTexture> picture_textures;
+// (on the heap and never destroyed: Holyland shuts RmlUi down before the plugin's own objects go, and a texture let
+// go of after that is memory RmlUi no longer has. Emptied each time the page closes: see set_open)
+std::map<int, Rml::CallbackTexture> &picture_textures = *new std::map<int, Rml::CallbackTexture>;
 
 class PictureElement final : public Rml::Element {
 public:
@@ -1326,6 +1328,7 @@ void set_open(bool open) {
         page.showcase_rml.clear();
     } else {
         page.document->Hide();
+        picture_textures.clear(); // (made again from the pictures read when it opens: none left over at quitting)
         page.turning = 0;
         page.dragging = false;
         page.pad_held = -1;
