@@ -982,7 +982,8 @@ std::string use_left_rml() {
         bool dim = page.tab != TAB_ARRANGE && !it.usable;
         rml += "<div class=\"eq-cell\" id=\"eq-cell-" + std::to_string(n) + "\" data-cell=\"" + std::to_string(n) + "\">" +
                picture_rml(it) + (dim ? "<div class=\"eq-dim\"></div>" : "") +
-               (page.tab == TAB_ARRANGE && it.shown ? "<div class=\"eq-dot\"></div>" : "") + "</div>"; // (the game's dot)
+               (page.tab == TAB_ARRANGE ? "<div class=\"eq-dot\"></div>" : "") + "</div>"; // (the game's dot: shown by
+               // the cell's "listed" class, set as the focus is, so showing or hiding one doesn't write the grid again)
     }
     if (use_list_ready() && shown.empty()) {
         rml += "<div class=\"st-line\">" +
@@ -1212,9 +1213,11 @@ void write_page() {
         set_inner("eq-left", page.left_rml, use_left_rml());
         set_inner("eq-right", page.detail_rml, use_right_rml());
         set_inner("eq-info", page.info_rml, showcase_rml());
+        std::vector<int> choices = shown_choices();
         for (int i = 0; i < count; i++) {
             if (Rml::Element *e = page.document->GetElementById("eq-cell-" + std::to_string(i))) {
                 e->SetClass("focused", i == use_cell());
+                e->SetClass("listed", page.tab == TAB_ARRANGE && page.gear.list[choices[size_t(i)]].shown);
             }
         }
         return;

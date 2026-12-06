@@ -302,12 +302,18 @@ kf4-picture {
 }
 
 .eq-dot {
+	display: none;
 	position: absolute;
 	right: 4dp;
 	top: 4dp;
 	width: 20dp;
 	height: 20dp;
 	decorator: image(eq-dot-shown);
+}
+
+/* (what the other menus list: the cell's class, src/equipment_ui.cpp) */
+.eq-cell.listed .eq-dot {
+	display: block;
 }
 
 .eq-badge {
