@@ -14,7 +14,7 @@ Mods for [Holyland](https://github.com/Voicedrew11/holyland), the native PC port
 
 - **Holyland v0.4.0 or newer.**
 - Your own US disc of King's Field: The Ancient City (SLUS-20318).
-- The Journal and Modern Menus run their own code (plugins), built for Windows (64-bit).
+- The Journal and Modern Menus run their own code (plugins), built for 64-bit Windows and Linux.
 
 ## Installing
 
