@@ -6,7 +6,9 @@
       "game": "holyland",
       "summary": "A new English translation from the Japanese release: all the text, item and spell names, and the signs as new pictures.",
       "about": "A new English translation of King's Field: The Ancient City, made from the Japanese release (King's Field IV). It covers every message, item and spell description, lore page, character profile and line of dialogue, the item and spell names, and the signs, gravestones and inscriptions, which are new pictures in the game's style, drawn four times as fine for higher resolutions.\n\nIt works with the US disc. With the Journal and Modern Menus mods, their names and descriptions follow the translation. With Sharper Signs also on, each sign this mod translates shows its own picture.\n\nThe translation is made from a workbook (KF4_retranslation.ods in the mod's folder) with the Japanese, the US text and the new English side by side; build_text.py builds the game's text from it.",
-      "categories": ["translation"],
+      "categories": [
+        "translation"
+      ],
       "download": "kf4-retranslation-*.zip"
     },
     {
@@ -14,7 +16,15 @@
       "game": "holyland",
       "summary": "The US signs, gravestones and inscriptions redrawn four times as fine, so they stay sharp at higher resolutions.",
       "about": "The US release's signs, gravestones and inscriptions redrawn four times as fine, in the game's own style, with new sign arrows. Holyland draws them in place of the game's pictures, so they stay sharp at higher resolutions.\n\nWith the Retranslation mod also on, each sign it translates shows its own picture instead.",
-      "categories": ["graphics"],
+      "categories": [
+        "graphics"
+      ],
+      "screenshots": [
+        {
+          "file": "screenshots/signs.png",
+          "caption": "A shop sign, four times as fine"
+        }
+      ],
       "download": "kf4-signs-*.zip"
     },
     {
@@ -22,7 +32,16 @@
       "game": "holyland",
       "summary": "A Journal on B: a bestiary with each enemy's turning model, stats and drops, the people you have met, and the lore pages.",
       "about": "A Journal on its own key (B), in three parts.\n\nBestiary: every enemy, in the order you are likely to meet them, with its model turning in the window. An enemy shows as ??? until one of you lands a blow on the other; kill one to learn the rest: its description, life, experience, gold, offense, defense and kill count. Each drop shows once it has dropped.\n\nRecollection: the people you have met, with their models, descriptions and the words you have heard.\n\nChronicle: the lore pages, one entry a subject, each part filled in as you read it.\n\nProgress is kept with each save. The enemy names come from Prima's official strategy guide; with the Retranslation mod on, they follow the retranslation. It works on its own, and is also the Journal of the Modern Menus mod's main menu.",
-      "categories": ["interface", "content"],
+      "categories": [
+        "interface",
+        "content"
+      ],
+      "screenshots": [
+        {
+          "file": "screenshots/journal-bestiary.png",
+          "caption": "The Bestiary"
+        }
+      ],
       "download": "kf4-journal-*.zip"
     },
     {
@@ -30,7 +49,19 @@
       "game": "holyland",
       "summary": "All of the game's menus remade in the style of Dark Souls and Elden Ring. Needs the Journal mod for its Journal.",
       "about": "All of the menus of King's Field: The Ancient City remade in the style of Dark Souls and Elden Ring, each the whole screen over the world, with the HUD hidden.\n\nMain menu: in place of the game's own, opened by its menu button, with the game's own buttons and your status. Its System line opens the game's original menu for loading, settings and quitting.\n\nEquipment: a box for each slot with the game's pictures of the items, a grid of what can go in it, and your character in their gear, built from the game's own equipment models. It works with Holyland's weapon swap: two weapons, two spells and five shortcuts.\n\nStatus: everything about your character, with records kept with each save (play time, distance traveled, enemies killed, hits, spells cast, items used).\n\nItems and Magic: grids of what you carry, by category, and your spells, to use or cast. Arrange: what the other menus show.\n\nThe main menu's Journal line needs the Journal mod, which is styled to match; without it that line is dimmed.",
-      "categories": ["interface"],
+      "categories": [
+        "interface"
+      ],
+      "screenshots": [
+        {
+          "file": "screenshots/modern-menus-equipment.png",
+          "caption": "Equipment: a box for each slot, with the weapon swap's slots"
+        },
+        {
+          "file": "screenshots/modern-menus-equipment-grid.png",
+          "caption": "Choosing a weapon, with what it would change"
+        }
+      ],
       "download": "kf4-modern-menus-*.zip"
     }
   ]
