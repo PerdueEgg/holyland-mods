@@ -1,6 +1,6 @@
 {
   "name": "Modern Menus",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "Claude",
   "description": "All of the game's menus remade in the style of Dark Souls and Elden Ring: a main menu in place of the game's, with Equipment (slot boxes, item grids and your character in their gear, with the weapon swap's slots), Status (with records kept with each save), Items, Magic and Arrange pages. Its Journal line needs the Journal mod.",
   "holyland": "0.4.0",

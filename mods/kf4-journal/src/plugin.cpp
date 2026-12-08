@@ -5,7 +5,9 @@
 
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 #include <string>
+#include <thread>
 
 #include "journal_ui.hpp"
 
@@ -21,6 +23,19 @@ namespace {
 
 bool page_ready;  // journal_ui::init done
 bool page_failed; // (once: its files missing)
+std::thread::id ui_thread; // (hl_mod_init's: the menus' thread)
+std::mutex poll_lock;
+
+// The page's document, loaded once (the menus' thread)
+void load_page() {
+    if (!page_ready && !page_failed) {
+        auto *context = static_cast<Rml::Context *>(journal_api->ui_context());
+        if (context != nullptr) {
+            page_ready = journal_ui::init(context);
+            page_failed = !page_ready;
+        }
+    }
+}
 
 // The records the journal kept when it was part of Holyland (<data folder>/journal/) brought to the mod's data folder,
 // once, when it has none yet
@@ -76,21 +91,27 @@ int on_event(HlMod *, HlEvent event, void *data, void *) {
     case HL_EVENT_SAVE_LOADED:
         port_journal_save(static_cast<HlSave *>(data)->key, event == HL_EVENT_SAVE_WRITTEN);
         return 0;
-    case HL_EVENT_UI_POLL:
-        if (!page_ready && !page_failed) {
-            auto *context = static_cast<Rml::Context *>(journal_api->ui_context());
-            if (context != nullptr) {
-                page_ready = journal_ui::init(context);
-                page_failed = !page_ready;
-            }
+    case HL_EVENT_UI_POLL: {
+        // (Holyland asks this from its pictures' thread too, above 60 pictures a second: RmlUi only on the menus'
+        // thread, the one that loaded the plugin; one poll at a time)
+        std::lock_guard<std::mutex> held(poll_lock);
+        if (std::this_thread::get_id() == ui_thread) {
+            load_page();
         }
-        if (page_ready) {
+        if (!page_failed) {
             journal_ui::poll(static_cast<HlUiPoll *>(data)->menu_open != 0);
         }
         return 0;
+    }
     case HL_EVENT_UI_INPUT:
         return page_ready && journal_ui::event(*static_cast<const SDL_Event *>(data), journal_api->ui_scale());
     case HL_EVENT_UI_BEFORE:
+        load_page(); // (the menus' thread: the first time, if no poll came on it before)
+        if (!page_ready) {
+            journal_api->ui_set_open(journal_mod, 0);
+            return 0;
+        }
+        journal_ui::apply();
         if (page_ready) {
             journal_ui::before_update(static_cast<HlUiSize *>(data)->width, static_cast<HlUiSize *>(data)->height);
         }
@@ -110,6 +131,7 @@ int on_event(HlMod *, HlEvent event, void *data, void *) {
 // Another mod's menu opens the journal (the equipment mod's main menu): opened as the journal's key opens it, on the
 // menus' thread; its Back closes it and calls `back` (that menu again). 0 when it cannot open now.
 extern "C" HL_EXPORT int kf4_journal_open(void (*back)(void)) {
+    load_page(); // (the first time, if it was not loaded yet)
     return page_ready && journal_ui::open_from(back) ? 1 : 0;
 }
 
@@ -119,6 +141,7 @@ extern "C" HL_EXPORT int hl_mod_init(const HlApi *api, HlMod *mod) {
     }
     journal_api = api;
     journal_mod = mod;
+    ui_thread = std::this_thread::get_id();
     bring_old_records();
     if (!JournalModel_Alloc()) {
         journal_log("no room in game RAM for the models: the journal shows no models");

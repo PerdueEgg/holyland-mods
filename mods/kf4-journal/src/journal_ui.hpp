@@ -13,7 +13,10 @@ bool is_open();
 // (another mod's menu: kf4_journal_open) opened as its key opens it, its Back then calling `back`: false when it cannot
 bool open_from(void (*back)(void));
 void close();
-void poll(bool menu_open);                // each picture: the journal's key pressed in play opens it
+// Each picture: the journal's key pressed in play opens it. From whichever thread Holyland asks on (it asks from its
+// pictures' thread too): no RmlUi here, only what is asked for, done by apply() on the menus' thread
+void poll(bool menu_open);
+void apply(); // (the menus' thread, HL_EVENT_UI_BEFORE) what poll asked for: the page opened or closed
 bool event(const SDL_Event &event, float pixels_per_unit); // while open: true when the page took it
 void before_update(int width, int height); // each picture it is open: the page written
 void after_update(int width, int height);  // after RmlUi's layout: the model's window told to the game

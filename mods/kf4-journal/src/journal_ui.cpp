@@ -16,11 +16,13 @@
 #include <RmlUi/Core.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -96,6 +98,7 @@ extern "C" {
 #include "journal.h"
 #include "port/platform.h"
 }
+#include "prompt_glyphs.hpp"
 
 namespace ui {
 bool game_menu_art_on_disc(); // (Holyland's player menu: the disc has the game's own menu art)
@@ -568,26 +571,28 @@ void chronicle_page(std::string &text) {
     }
 }
 
-void prompt(std::string &out, const char *key, const char *what) {
-    out += "<prompt><key>";
-    out += key;
-    out += "</key>";
+void prompt(std::string &out, const std::string &keys, const char *what) {
+    out += "<prompt>" + keys;
     out += what;
     out += "</prompt>";
 }
 
+// The prompts in the keys and buttons of Holyland's Button Prompts setting (prompt_glyphs.hpp)
 std::string prompts_rml() {
+    using prompt_glyphs::input;
+    using ui::PadButton;
+    namespace g = prompt_glyphs;
+    const bool keys = g::keys();
     std::string out;
-    bool pad = journal.pad;
-    prompt(out, pad ? "D-pad" : "&#x2191;&#x2193;", "Choose");
+    prompt(out, keys ? g::key("Up") + g::key("Down") : g::button(PadButton::dpad_vertical), "Choose");
     if (journal.tab != CHRONICLE) {
-        prompt(out, pad ? "Left / Right" : "&#x2190;&#x2192;", "Turn");
+        prompt(out, keys ? g::key("Left") + g::key("Right") : g::button(PadButton::dpad_horizontal), "Turn");
     }
-    prompt(out, pad ? "L1 / R1" : "Q / E", "Tabs");
-    if (journal_tuning_keys() && !pad && journal.tab != CHRONICLE) {
-        prompt(out, "T", journal.tuning ? "End Tuning" : "Tune");
+    prompt(out, input(PadButton::left_shoulder, "Q") + input(PadButton::right_shoulder, "E"), "Tabs");
+    if (journal_tuning_keys() && journal.tab != CHRONICLE) { // (the tuning is the keyboard's alone)
+        prompt(out, g::key("T"), journal.tuning ? "End Tuning" : "Tune");
     }
-    prompt(out, pad ? "Circle" : "Esc", "Back");
+    prompt(out, input(PadButton::east, "Escape"), "Back");
     return out;
 }
 
@@ -844,6 +849,12 @@ public:
 };
 Pointer pointer;
 
+// What poll asked for, for apply on the menus' thread (Holyland asks HL_EVENT_UI_POLL from its pictures' thread as well
+// as the menus', and RmlUi is not to be used from two threads at once: its fonts and documents were damaged)
+std::mutex request_lock;
+bool request_open, request_close;
+std::atomic<bool> open_now{false}; // journal.open, for poll
+
 void set_open(bool open) {
     if (open == journal.open) {
         return;
@@ -852,6 +863,7 @@ void set_open(bool open) {
         return; // (the player menu or another mod's page is open)
     }
     journal.open = open;
+    open_now.store(open);
     // (the game gets no input meanwhile: port_overlay_holds_input asks port_player_ui_open, which counts the journal)
     port_journal_view.active = open;
     if (open) {
@@ -948,22 +960,22 @@ void close() {
     set_open(false);
 }
 
-// Each picture, before the menu decides whether it draws: the key pressed in play opens the page
+// Each picture, before the menu decides whether it draws: the key pressed in play opens the page. (No RmlUi here:
+// Holyland asks from its pictures' thread too. What is asked for is done by apply, on the menus' thread.)
 void poll(bool menu_open) {
-    if (journal.document == nullptr) {
-        return;
-    }
     bool asked = journal_api->key_pressed(journal_mod, "open") != 0;
+    bool is_open = open_now.load();
     // KF4_JOURNAL_CLOSE=VBLANK (testing): closed at that vblank, as Esc closes it
     static const char *test_close = std::getenv("KF4_JOURNAL_CLOSE");
-    if (test_close != nullptr && journal.open && port_vblank_count() >= std::strtoull(test_close, nullptr, 10)) {
+    if (test_close != nullptr && is_open && port_vblank_count() >= std::strtoull(test_close, nullptr, 10)) {
         test_close = nullptr;
-        close();
+        std::lock_guard<std::mutex> held(request_lock);
+        request_close = true;
     }
     // KF4_JOURNAL_OPEN=TAB[:ENTRY]@VBLANK (testing, with KF4_OVERLAY_SHOT): opened on that tab and entry at that vblank
     static const char *test = std::getenv("KF4_JOURNAL_OPEN");
     const char *at = test != nullptr ? std::strchr(test, '@') : nullptr;
-    if (test != nullptr && Journal_InPlay() && !journal.open &&
+    if (test != nullptr && Journal_InPlay() && !is_open &&
         (at == nullptr || port_vblank_count() >= std::strtoull(at + 1, nullptr, 10))) {
         journal.tab = Tab(std::clamp(std::atoi(test), 0, TAB_COUNT - 1));
         const char *colon = std::strchr(test, ':');
@@ -975,10 +987,35 @@ void poll(bool menu_open) {
         test = nullptr;
         asked = true;
     }
-    if (!journal.open && asked && !menu_open && Journal_InPlay()) {
+    if (!is_open && asked && !menu_open && Journal_InPlay()) {
+        // (the page is Holyland's to show from here: it draws the menus, and apply opens it there)
+        if (journal_api->ui_set_open(journal_mod, 1)) {
+            std::lock_guard<std::mutex> held(request_lock);
+            request_open = true;
+            request_close = false;
+        }
+    } else if (is_open && !Journal_InPlay()) {
+        std::lock_guard<std::mutex> held(request_lock); // (play left: a map change, a load, the title)
+        request_close = true;
+    }
+}
+
+void apply() {
+    bool open, closing;
+    {
+        std::lock_guard<std::mutex> held(request_lock);
+        open = request_open;
+        closing = request_close;
+        request_open = request_close = false;
+    }
+    if (open && !journal.open && journal.document != nullptr && Journal_InPlay()) {
         set_open(true);
-    } else if (journal.open && !Journal_InPlay()) {
-        set_open(false); // (play left: a map change, a load, the title)
+    }
+    if (closing && journal.open) {
+        set_open(false);
+    }
+    if (!journal.open) {
+        journal_api->ui_set_open(journal_mod, 0); // (asked for, but not opened after all: the menu is Holyland's again)
     }
 }
 

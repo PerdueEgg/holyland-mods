@@ -603,13 +603,25 @@ kf4-picture {
 	border-bottom-color: #a8c4e8;
 }
 
+/* the keys or buttons that change the category, as Holyland's menu shows its sections' (kf4.rcss: tab.end) */
 .eq-cat-key {
 	display: block;
-	font-size: 12dp;
 	color: #8790a0;
-	border: 1dp #3e4654;
-	padding: 0 4dp;
 	margin: 0 5dp;
+}
+
+.eq-cat-key keycap {
+	margin-right: 0;
+}
+
+.eq-cat-key keycap img {
+	height: 28dp;
+}
+
+.eq-cat-key pad {
+	font-size: 34dp;
+	line-height: 22dp;
+	margin-right: 0;
 }
 
 /* what can't be used or cast now, dimmed */

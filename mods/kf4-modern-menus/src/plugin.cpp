@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <string>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 #include "equipment_ui.hpp"
@@ -38,6 +39,19 @@ std::atomic<bool> status_shown; // the Status page is showing: the game's thread
 std::atomic<bool> page_open;   // the page is open: the game's thread holds the world
 EqGear gear_read;              // (the game's thread's, read into before it is handed over)
 bool page_ready, page_failed;
+std::thread::id ui_thread; // (hl_mod_init's: the menus' thread)
+std::mutex poll_lock;
+
+// The page's document, loaded once (the menus' thread)
+void load_page() {
+    if (!page_ready && !page_failed) {
+        auto *context = static_cast<Rml::Context *>(equipment_api->ui_context());
+        if (context != nullptr) {
+            page_ready = equipment_ui::init(context);
+            page_failed = !page_ready;
+        }
+    }
+}
 
 int on_event(HlMod *, HlEvent event, void *data, void *) {
     switch (event) {
@@ -94,22 +108,28 @@ int on_event(HlMod *, HlEvent event, void *data, void *) {
         }
         return 0;
     }
-    case HL_EVENT_UI_POLL:
-        if (!page_ready && !page_failed) {
-            auto *context = static_cast<Rml::Context *>(equipment_api->ui_context());
-            if (context != nullptr) {
-                page_ready = equipment_ui::init(context);
-                page_failed = !page_ready;
-            }
+    case HL_EVENT_UI_POLL: {
+        // (Holyland asks this from its pictures' thread too, above 60 pictures a second: RmlUi only on the menus'
+        // thread, the one that loaded the plugin; one poll at a time)
+        std::lock_guard<std::mutex> held(poll_lock);
+        if (std::this_thread::get_id() == ui_thread) {
+            load_page();
         }
-        if (page_ready) {
+        if (!page_failed) {
             equipment_ui::poll(static_cast<HlUiPoll *>(data)->menu_open != 0);
         }
         return 0;
+    }
     case HL_EVENT_UI_INPUT:
         return page_ready && equipment_ui::event(*static_cast<const SDL_Event *>(data), equipment_api->ui_scale());
     case HL_EVENT_UI_BEFORE:
-        if (page_ready && equipment_ui::is_open()) {
+        load_page(); // (the menus' thread: the first time, if no poll came on it before)
+        if (!page_ready) {
+            equipment_api->ui_set_open(equipment_mod, 0);
+            return 0;
+        }
+        equipment_ui::apply();
+        if (equipment_ui::is_open()) {
             equipment_ui::before_update(static_cast<HlUiSize *>(data)->width, static_cast<HlUiSize *>(data)->height);
         }
         return 0;
@@ -172,6 +192,11 @@ bool equipment_gear_copy(EqGear *out) {
     return gear_shared.valid != 0;
 }
 
+bool equipment_gear_ready() {
+    std::lock_guard<std::mutex> held(gear_lock);
+    return gear_shared.valid != 0;
+}
+
 void equipment_page_set_open(bool open) {
     page_open.store(open);
 }
@@ -226,6 +251,7 @@ extern "C" HL_EXPORT int hl_mod_init(const HlApi *api, HlMod *mod) {
     }
     equipment_api = api;
     equipment_mod = mod;
+    ui_thread = std::this_thread::get_id();
     bring_old_records();
     if (!equipment_records_install()) {
         equipment_log("some of the game's functions could not be hooked: the records may miss some things");

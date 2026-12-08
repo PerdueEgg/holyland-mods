@@ -18,14 +18,17 @@
 #include <RmlUi/Core/RenderManager.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
 #include "figure.hpp"
+#include "prompt_glyphs.hpp"
 
 extern "C" {
 #include "equipment.h"
@@ -38,6 +41,7 @@ bool game_menu_art_on_disc(); // (Holyland's player menu: the disc has the game'
 
 // (plugin.cpp)
 bool equipment_gear_copy(EqGear *out);            // the newest the game's thread read
+bool equipment_gear_ready();                      // the game's thread has read the gear (any thread)
 void equipment_page_set_open(bool open);          // for the game's thread, which holds the world
 void equipment_ask_list(int kind, int slot);      // the grid the page wants read (-1 none)
 void equipment_equip(int kind, int slot, int value); // done on the game's thread
@@ -285,6 +289,19 @@ void move(int dx, int dy) {
 // go of after that is memory RmlUi no longer has. Emptied each time the page closes: see set_open)
 std::map<int, Rml::CallbackTexture> &picture_textures = *new std::map<int, Rml::CallbackTexture>;
 
+// What poll asked for, for apply on the menus' thread (Holyland asks HL_EVENT_UI_POLL from its pictures' thread as well
+// as the menus', and RmlUi is not to be used from two threads at once: its fonts and documents were damaged)
+struct Request {
+    bool open = false, close = false;
+    Tab tab = TAB_EQUIPMENT;
+    bool from_menu = false;
+};
+std::mutex request_lock;
+Request request;
+std::atomic<bool> open_now{false};      // page.open, for poll
+std::atomic<uint64_t> opened_at_ms{0};  // page.opened_ms, for poll
+
+
 class PictureElement final : public Rml::Element {
 public:
     explicit PictureElement(const Rml::String &tag) : Rml::Element(tag) {}
@@ -350,6 +367,9 @@ public:
         if (figure_element == this) {
             figure_element = nullptr;
         }
+        // (the page's document goes at RmlUi's shutdown, before its textures are checked for leaks: the pictures'
+        // textures, kept for the page across its openings, go with it, when Holyland is closed with the page open)
+        picture_textures.clear();
     }
 
     // the size it is drawn at, in pixels (the context's units are the window's pixels)
@@ -966,14 +986,16 @@ std::string use_left_rml() {
     std::string rml;
     if (has_categories(page.tab)) {
         std::vector<int> held = categories_held();
-        rml += "<div id=\"eq-cats\"><span class=\"eq-cat-key\">Q</span>";
+        rml += "<div id=\"eq-cats\"><span class=\"eq-cat-key\">" +
+               prompt_glyphs::input(ui::PadButton::left_shoulder, "Q") + "</span>";
         for (int c : held) {
             bool shown = c == current_category();
             rml += "<div class=\"eq-cat" + std::string(shown ? " shown" : "") + "\" data-cat=\"" + std::to_string(c) +
                    "\"><kf4-picture code=\"" + std::to_string(category_icon(c) | (shown ? 0 : EQ_PICTURE_GHOST)) +
                    "\"/></div>";
         }
-        rml += "<span class=\"eq-cat-key\">E</span></div>";
+        rml += "<span class=\"eq-cat-key\">" + prompt_glyphs::input(ui::PadButton::right_shoulder, "E") +
+               "</span></div>";
     }
     rml += "<div id=\"eq-grid\">";
     std::vector<int> shown = shown_choices();
@@ -1105,47 +1127,49 @@ void use_focused() {
     set_open(false); // (and once it has closed, the game's thread uses or casts it: plugin.cpp)
 }
 
-// A key's name for the prompts: "E" (the port gives "key:E")
-std::string key_text(const char *key) {
-    std::string name = equipment_api->key_name(equipment_mod, key);
-    size_t colon = name.find(':');
-    if (colon != std::string::npos && colon < 4) {
-        name = name.substr(colon + 1);
-    }
-    return escaped(name.c_str());
-}
-
 std::string prompt(const std::string &keys, const char *what) {
     return "<prompt>" + keys + std::string(what) + "</prompt>";
 }
 
+// The prompts in the keys and buttons of Holyland's Button Prompts setting (prompt_glyphs.hpp)
 std::string prompts_rml() {
-    const std::string move = prompt("<key>&#x2190;&#x2191;&#x2192;&#x2193;</key>", "Move");
-    const std::string turn = prompt("<key>Z</key><key>C</key>", "Turn");
-    std::string open = key_text("open");
-    // (Esc: back to the main menu when the page was reached from it, else the page closes)
+    using prompt_glyphs::input;
+    using ui::PadButton;
+    namespace g = prompt_glyphs;
+    const bool keys = g::keys();
+    const std::string up_down = keys ? g::key("Up") + g::key("Down") : g::button(PadButton::dpad_vertical);
+    const std::string all_ways =
+        keys ? g::key("Left") + g::key("Up") + g::key("Down") + g::key("Right")
+             : g::button(PadButton::dpad_vertical) + g::button(PadButton::dpad_horizontal);
+    const std::string move = prompt(all_ways, "Move");
+    const std::string shoulders = input(PadButton::left_shoulder, "Q") + input(PadButton::right_shoulder, "E");
+    const std::string turn = prompt(keys ? g::key("Z") + g::key("C")
+                                         : g::button(PadButton::left_shoulder) + g::button(PadButton::right_shoulder),
+                                    "Turn");
+    const std::string choose = input(PadButton::south, "Return");
+    const std::string back_key = input(PadButton::east, "Escape");
+    // (Esc: back to the main menu when the page was reached from it, else the page closes; the page's own key, when it
+    // is bound to a key, closes it too)
     const char *leave = page.from_menu ? "Back" : "Close";
-    std::string close = prompt("<key>Esc</key>" + (open.empty() || page.from_menu ? std::string() : "<key>" + open + "</key>"), leave);
+    std::string own = keys && !page.from_menu ? g::bound_key(equipment_api->key_name(equipment_mod, "open")) : "";
+    std::string close = prompt(back_key + own, leave);
     switch (page.tab) {
     case TAB_MENU:
-        return prompt("<key>&#x2191;&#x2193;</key>", "Move") + prompt("<key>Enter</key>", "Choose") + turn +
-               prompt("<key>Esc</key>", "Close");
+        return prompt(up_down, "Move") + prompt(choose, "Choose") + prompt(back_key, "Close");
     case TAB_STATUS:
         return turn + close;
     case TAB_ITEMS:
-        return move + prompt("<key>Q</key><key>E</key>", "Category") + prompt("<key>Enter</key>", "Use") +
-               prompt("<key>Esc</key>", leave);
+        return move + prompt(shoulders, "Category") + prompt(choose, "Use") + prompt(back_key, leave);
     case TAB_MAGIC:
-        return move + prompt("<key>Enter</key>", "Cast") + close;
+        return move + prompt(choose, "Cast") + close;
     case TAB_ARRANGE:
-        return move + prompt("<key>Q</key><key>E</key>", "Category") + prompt("<key>Enter</key>", "Show / Hide") +
-               prompt("<key>Esc</key>", leave);
+        return move + prompt(shoulders, "Category") + prompt(choose, "Show / Hide") + prompt(back_key, leave);
     default: {
-        std::string text = prompt("<key>Space</key>", page.info_hidden ? "Show Text" : "Hide Text");
+        std::string text = prompt(input(PadButton::west, "Space"), page.info_hidden ? "Show Text" : "Hide Text");
         if (page.mode == GRID) {
-            return move + prompt("<key>Enter</key>", "Equip") + text + turn + prompt("<key>Esc</key>", "Back");
+            return move + prompt(choose, "Equip") + text + turn + prompt(back_key, "Back");
         }
-        return move + prompt("<key>Enter</key>", "Choose") + text + turn + close;
+        return move + prompt(choose, "Choose") + text + turn + close;
     }
     }
 }
@@ -1314,10 +1338,12 @@ void set_open(bool open) {
         return; // (the player menu or another mod's page is open)
     }
     page.open = open;
+    open_now.store(open);
     equipment_page_set_open(open);
     if (open) {
         page.document->Show();
         page.opened_ms = page.last_ms = SDL_GetTicks();
+        opened_at_ms.store(page.opened_ms);
         page.yaw = 0.0f;
         page.mode = BOXES;
         equipment_show_status(uses_status(page.tab)); // (it opens on the page it was last left on)
@@ -1529,58 +1555,81 @@ bool is_open() {
     return page.open;
 }
 
+void apply() {
+    Request r;
+    {
+        std::lock_guard<std::mutex> held(request_lock);
+        r = request;
+        request = Request();
+    }
+    if (r.open && !page.open && page.document != nullptr) {
+        EqGear &gear = page.gear;
+        page.tab = r.tab;
+        page.from_menu = r.from_menu;
+        if (equipment_gear_copy(&gear) && gear.valid) {
+            set_open(true);
+            equipment_sound(EQ_SOUND_CHOOSE);
+        }
+    }
+    if (r.close && page.open) {
+        set_open(false);
+    }
+    if (!page.open) {
+        equipment_api->ui_set_open(equipment_mod, 0); // (asked for, but not opened after all: the menu is Holyland's again)
+    }
+}
+
 void poll(bool menu_open) {
-    if (page.document == nullptr) {
-        return;
-    }
     bool asked = equipment_api->key_pressed(equipment_mod, "open") != 0;
-    if (asked && !page.open) {
-        page.tab = TAB_EQUIPMENT;
-        page.from_menu = false;
-    }
+    bool is_open = open_now.load();
+    Tab tab = TAB_EQUIPMENT;
+    bool from_menu = false;
     // the main menu: the game's menu button (the "replace_menu" setting: gear.c), or the mod's own key. (Asked while
     // it cannot open, it is kept a moment: the gear is read on the game's next frame.)
     static uint64_t menu_wanted_ms;
     if (equipment_menu_asked() || equipment_api->key_pressed(equipment_mod, "menu") != 0) {
         menu_wanted_ms = SDL_GetTicks();
     }
-    if (menu_wanted_ms != 0 && !page.open) {
+    if (menu_wanted_ms != 0 && !is_open) {
         if (SDL_GetTicks() - menu_wanted_ms > 1000) {
             menu_wanted_ms = 0;
         } else {
             asked = true;
-            page.tab = TAB_MENU;
-            page.from_menu = true;
+            tab = TAB_MENU;
+            from_menu = true;
         }
     } else {
         menu_wanted_ms = 0;
     }
     // (the Items and Magic pages' own keys, unbound unless the player binds them: open on that page)
-    if (equipment_api->key_pressed(equipment_mod, "items") != 0 && !page.open) {
+    if (equipment_api->key_pressed(equipment_mod, "items") != 0 && !is_open) {
         asked = true;
-        page.tab = TAB_ITEMS;
-        page.from_menu = false;
+        tab = TAB_ITEMS;
+        from_menu = false;
     }
-    if (equipment_api->key_pressed(equipment_mod, "magic") != 0 && !page.open) {
+    if (equipment_api->key_pressed(equipment_mod, "magic") != 0 && !is_open) {
         asked = true;
-        page.tab = TAB_MAGIC;
-        page.from_menu = false;
+        tab = TAB_MAGIC;
+        from_menu = false;
     }
-    if (equipment_api->key_pressed(equipment_mod, "arrange") != 0 && !page.open) {
+    if (equipment_api->key_pressed(equipment_mod, "arrange") != 0 && !is_open) {
         asked = true;
-        page.tab = TAB_ARRANGE;
-        page.from_menu = false;
+        tab = TAB_ARRANGE;
+        from_menu = false;
     }
-    if (!page.open && asked && !menu_open && equipment_in_play()) {
-        EqGear gear;
-        if (equipment_gear_copy(&gear) && gear.valid) {
-            page.gear = gear;
-            set_open(true);
-            equipment_sound(EQ_SOUND_CHOOSE);
+    if (!is_open && asked && !menu_open && equipment_in_play()) {
+        // (the page is Holyland's to show from here: it draws the menus, and apply opens it there)
+        if (equipment_gear_ready() && equipment_api->ui_set_open(equipment_mod, 1)) {
+            std::lock_guard<std::mutex> held(request_lock);
+            request.open = true;
+            request.close = false;
+            request.tab = tab;
+            request.from_menu = from_menu;
             menu_wanted_ms = 0;
         }
-    } else if (page.open && !equipment_in_play() && SDL_GetTicks() - page.opened_ms > 500) {
-        set_open(false); // (play left: a map change, a load, the title)
+    } else if (is_open && !equipment_in_play() && SDL_GetTicks() - opened_at_ms.load() > 500) {
+        std::lock_guard<std::mutex> held(request_lock); // (play left: a map change, a load, the title)
+        request.close = true;
     }
 }
 
