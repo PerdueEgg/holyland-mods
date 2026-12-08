@@ -28,8 +28,8 @@ level (the next level and each next point with a bar), gold, condition and equip
 
 - Item, Magic, Equipment, Status and Arrange open the pages below; Esc (Circle) on a page goes back to the main menu.
 - Journal opens the [Journal](../kf4-journal) mod's page, and its Back comes back here.
-- System opens the game's own menu on its System line: Load Data, Settings, Key Config, Brightness and Quit, as
-  before. Leaving it goes back to the game.
+- System opens the game's own System screen straight away: Load Data, Settings, Key Config, Brightness and Quit, as
+  before. Its Back comes back here, on System.
 - Esc (Circle), Start or Triangle on the main menu closes it.
 
 The pages also open on their own keys (Equipment on E; Items, Magic and Arrange unbound until you bind them),

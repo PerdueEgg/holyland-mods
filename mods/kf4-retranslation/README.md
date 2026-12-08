@@ -5,6 +5,14 @@ SLPS-25057), for the [Holyland](https://github.com/Voicedrew11/holyland) PC port
 and spell description, lore page, character profile and line of dialogue, the item and spell names, and the
 signs, gravestones and inscriptions, which are new pictures in the same style.
 
+## A draft: a translator or writer wanted
+
+This translation is a draft. Most of it was written with AI (Claude) from the Japanese text, then edited by hand
+in places. It tries to stay close to the Japanese, but no professional translator or editor has been through it yet,
+so expect mistakes, odd readings and stiff lines. If you are a translator or a writer and would like to help polish
+it, please [open an issue](https://github.com/PerdueEgg/holyland-mods/issues). Corrections from players are welcome
+too.
+
 ## Install
 
 1. Put this folder in Holyland's mods folder:

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Builds text.json for Holyland's mod loader from the KF4 re-translation workbook.
 
-    python build_text.py [WORKBOOK.ods]
+    python build_text.py [--proposed] [WORKBOOK.ods]
 
 With no argument it reads the .ods workbook in this folder (KF4_retranslation.ods first). It takes the
 Mod EN column of the Messages sheet (by Id) and of the Names sheet (items by Record; spells by Record),
 wraps each message at its Wrap at width the way the game needs (the game breaks lines only where the text
 says, except in the menus that word-wrap item and spell descriptions themselves), and writes text.json next
-to this script. Rows with an empty Mod EN keep the game's own text.
+to this script. Rows with an empty Mod EN keep the game's own text. With --proposed, a message's Proposed text
+(the Messages sheet's column of suggested rewrites, if it has one) is used in place of its Mod EN, to try the
+suggestions in the game before taking them into Mod EN.
 
 Only Python's standard library is used (Python 3.8 or newer).
 """
@@ -111,8 +113,11 @@ def number(text):
 
 
 def main():
-    if len(sys.argv) > 1:
-        workbook = sys.argv[1]
+    args = sys.argv[1:]
+    proposed = "--proposed" in args
+    args = [a for a in args if a != "--proposed"]
+    if args:
+        workbook = args[0]
     else:
         found = sorted(f for f in os.listdir(HERE) if f.lower().endswith(".ods"))
         found.sort(key=lambda f: f != "KF4_retranslation.ods")
@@ -127,8 +132,13 @@ def main():
     messages = {}
     rows = sheets["Messages"]
     c_id, c_en, c_wrap = columns(rows, "Id", "Mod EN", "Wrap at")
+    c_proposed = rows[0].index("Proposed") if proposed and "Proposed" in rows[0] else None
+    if proposed and c_proposed is None:
+        sys.exit("--proposed: the Messages sheet has no Proposed column")
     for row in rows[1:]:
         ident, text = number(get(row, c_id)), get(row, c_en)
+        if c_proposed is not None and get(row, c_proposed).strip():
+            text = get(row, c_proposed)
         if ident is None or not text.strip():
             continue
         text = plain(text.replace("\r", ""))
@@ -168,8 +178,9 @@ def main():
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"messages": messages, "items": items, "spells": spells}, f, ensure_ascii=False, indent=1)
         f.write("\n")
-    print("%s: %d messages, %d item names, %d spell names, from %s" % (
-        out, len(messages), len(items), len(spells), os.path.basename(workbook)))
+    print("%s: %d messages, %d item names, %d spell names, from %s%s" % (
+        out, len(messages), len(items), len(spells), os.path.basename(workbook),
+        " (with the Proposed column)" if proposed else ""))
     for p in problems:
         print("  note: " + p)
 

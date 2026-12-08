@@ -851,13 +851,59 @@ void equipment_hold(int page_open) {
    (pad_state[1] & menu_button) and sets game_status.bit2, and GameLoop runs the menu at the frame's end. With the
    "replace_menu" setting the press is taken out of the frame's presses first (HL_EVENT_FRAME comes after the pad is
    read, before Player_Update), when the game would have opened its menu, and the page asked for the mod's main menu.
-   The main menu's System sets bit2 itself, with the game's menu's cursor on System (main_menu_line 6: Menu_Run does
-   not reset it). No hooks: Holyland allows only those in its modding/hookable.txt. */
+
+   The main menu's System sets bit2 itself, and the game's menu opens straight on its System screen: Menu_Start makes
+   Menu_OpenMain the menu's screen, and its hook (equipment_menu_install) puts Menu_UpdateSystem in its place, as
+   Menu_UpdateMain's Cross on System and Menu_OpenChosenScreen would. System's Back (and nothing else but the title)
+   comes to Menu_OpenMain again: the game's main menu then leaves at once, as its Circle does (main_menu_state 3), and
+   the mod's main menu opens in its place, on System. Without the hook (a Holyland before v0.4) the game's menu opens
+   on its main menu, its cursor on System (main_menu_line 6: Menu_Run does not reset it). */
 extern s8 main_menu_line;
 extern u16 pad_state[];
 extern u16 menu_button, action_button;
+extern void *menu_screen_handler;
+extern f32 pulse_sprite_alpha;
+extern char pulse_sprite_falling;
+extern s8 pulse_value_falling;
+extern s8 system_screen_state;
+extern s8 main_menu_state;
+extern s8 menu_input_enabled;
 static int menu_asked;       /* (atomic) the page is to open its main menu */
 static int game_menu_wanted; /* (atomic) the page chose System */
+static int system_direct;    /* the game's menu is to open on System */
+static int system_from_page; /* the game's System was opened from the page: its Back comes back to the page */
+static void (*open_main)(void);
+static void *update_system; /* Menu_UpdateSystem */
+
+static void menu_open_main(void) {
+    open_main();
+    if (system_direct && update_system != NULL) {
+        system_direct = 0;
+        system_from_page = 1;
+        main_menu_line = 0;
+        pulse_sprite_alpha = 128.0f;
+        pulse_sprite_falling = 0;
+        pulse_value_falling = 0;
+        system_screen_state = 0; /* (fading in) */
+        menu_screen_handler = update_system;
+    } else if (system_from_page) {
+        system_from_page = 0;
+        if (!game_status.bit9) { /* (not on the way to the title, from System's Quit) */
+            /* System's Back: the main menu leaves before it shows (its parts are faded out: Menu_UpdateMain's state 3
+               ends the menu in one frame), and the page's opens */
+            main_menu_line = 0;
+            main_menu_state = 3;
+            menu_input_enabled = 0;
+            __atomic_store_n(&menu_asked, 1, __ATOMIC_RELEASE);
+        }
+    }
+}
+
+int equipment_menu_install(void) {
+    update_system = equipment_api->symbol("Menu_UpdateSystem");
+    return update_system != NULL &&
+           equipment_api->hook(equipment_mod, "Menu_OpenMain", (void *)menu_open_main, (void **)&open_main);
+}
 
 int equipment_menu_asked(void) {
     return __atomic_exchange_n(&menu_asked, 0, __ATOMIC_ACQ_REL);
@@ -883,6 +929,7 @@ void equipment_menu_frame(void) {
         __atomic_store_n(&game_menu_wanted, 0, __ATOMIC_RELEASE);
         if (game_status.player_control != 0 && !game_status.bit9) {
             main_menu_line = 6;
+            system_direct = open_main != NULL;
             game_status.bit2 = TRUE; /* (as the menu button sets it: GameLoop runs the menu at this frame's end) */
         }
     }

@@ -172,6 +172,7 @@ int equipment_cast(int spell);
 int equipment_item_effects(int item, char lines[][EQ_LINE_SIZE], int most);
 
 /* (records.c, the game's thread) */
+int equipment_menu_install(void); /* (hl_mod_init) the main menu's System straight to the game's System: 0 when not */
 int equipment_records_install(void); /* the hooks (hl_mod_init): 0 when some could not be made */
 void equipment_records_frame(void);  /* each game frame */
 void equipment_records_read(EqRecords *out);

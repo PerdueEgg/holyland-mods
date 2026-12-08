@@ -253,6 +253,9 @@ extern "C" HL_EXPORT int hl_mod_init(const HlApi *api, HlMod *mod) {
     equipment_mod = mod;
     ui_thread = std::this_thread::get_id();
     bring_old_records();
+    if (!equipment_menu_install()) {
+        equipment_log("Menu_OpenMain could not be hooked: System opens the game's menu on its System line");
+    }
     if (!equipment_records_install()) {
         equipment_log("some of the game's functions could not be hooked: the records may miss some things");
     }
