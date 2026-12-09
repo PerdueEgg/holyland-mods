@@ -1,6 +1,6 @@
 {
   "name": "Modern Menus",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "author": "Claude",
   "description": "All of the game's menus remade in the style of Dark Souls and Elden Ring: a main menu in place of the game's, with Equipment (slot boxes, item grids and your character in their gear, with the weapon swap's slots), Status (with records kept with each save), Items, Magic and Arrange pages. Its Journal line needs the Journal mod.",
   "holyland": "0.4.0",
@@ -15,7 +15,14 @@
       "label": "Replace the Game's Menu",
       "type": "toggle",
       "default": 1,
-      "help": "The game's menu button opens this mod's main menu in place of the game's own. Its System line opens the game's own menu."
+      "help": "The game's menu button opens this mod's main menu in place of the game's own. Its System line opens the game's own System screen."
+    },
+    {
+      "key": "details_below",
+      "label": "Item Details Under the Boxes",
+      "type": "toggle",
+      "default": 0,
+      "help": "On the Equipment page, the focused item's picture, name, numbers and description go under the boxes (made smaller to fit), so they never cover the character. Off: over the character, as Dark Souls has them, hidden with Space (Square)."
     }
   ],
   "keys": [
@@ -38,6 +45,16 @@
     {
       "key": "arrange",
       "label": "Arrange"
+    },
+    {
+      "key": "turn_left",
+      "label": "Turn Character Left",
+      "default": "Z"
+    },
+    {
+      "key": "turn_right",
+      "label": "Turn Character Right",
+      "default": "C"
     }
   ]
 }

@@ -129,7 +129,7 @@ typedef struct {
 } EqRecords;
 
 #define EQ_BOXES_MAX 24
-#define EQ_LIST_MAX 256
+#define EQ_LIST_MAX 384 /* (every item, ITEM_COUNT, with "None": the Arrange page lists all that are carried) */
 
 /* What the game has, each game frame (gear.c), for the page */
 typedef struct {

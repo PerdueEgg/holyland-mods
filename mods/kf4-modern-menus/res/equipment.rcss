@@ -30,8 +30,9 @@
 }
 
 /* ---- The left: the boxes, a box's grid, the character ----------------------------------------------------------- */
+/* (the same width on every page: four of the grid's choices, their gaps and its scrollbar; the middle has the rest) */
 #eq-left-column {
-	width: 470dp;
+	width: 410dp;
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
@@ -123,11 +124,13 @@ body.game-art #eq-middle {
 	border-width: 0;
 }
 
+/* (from the middle of the divider's wisps to the middle of the right part's: a figure too large for its place is cut
+   there, under the wisps, with no gap between) */
 kf4-figure {
 	display: block;
 	position: absolute;
-	left: 14dp;
-	right: 0;
+	left: 0;
+	right: -30dp; /* (#eq-middle's right margin) */
 	top: 0;
 	bottom: 0;
 }
@@ -231,12 +234,13 @@ body.eq-use-page #eq-info {
 	box-sizing: border-box;
 	border: 1dp #2f3540;
 	decorator: vertical-gradient(#161a20e0 #0a0c0fe0);
-	margin-right: 10dp;
+	margin-right: 8dp;
 }
 
+/* (five to a row at most, the shortcuts: 5 x 68 + 4 x 8 = 372dp of the column's 390) */
 .eq-box {
-	width: 78dp;
-	height: 78dp;
+	width: 68dp;
+	height: 68dp;
 }
 
 .eq-box.focused, .eq-cell.focused {
@@ -358,11 +362,12 @@ kf4-picture {
 	align-content: flex-start;
 }
 
-/* four to a row (GRID_COLUMNS), with room left for the scrollbar: no gap after the fourth */
+/* four to a row (GRID_COLUMNS), with room left for the scrollbar (9dp): no gap after the fourth, and a fifth never
+   fits (4 x 86 + 3 x 8 = 368dp of the column's 390) */
 .eq-cell {
-	width: 98dp;
-	height: 98dp;
-	margin-bottom: 10dp;
+	width: 86dp;
+	height: 86dp;
+	margin-bottom: 8dp;
 }
 
 .eq-cell:nth-child(4n) {
@@ -487,6 +492,106 @@ kf4-picture {
 	color: #b8c0cc;
 }
 
+/* ---- The "Item Details Under the Boxes" setting: the Equipment page's focused item under the boxes, the boxes and
+   the grid's choices smaller to make room, the figure left uncovered ----------------------------------------------- */
+#eq-below {
+	display: none;
+}
+
+/* the details a fixed height at the column's foot, wherever the boxes and grid end; the boxes and the grid above them
+   fill the rest as they do without the setting, the grid scrolling */
+body.eq-below #eq-left-column {
+	position: relative;
+	padding-bottom: 260dp; /* (the details' 240dp, and 10dp each side) */
+}
+
+body.eq-below #eq-below {
+	display: flex;
+	flex-direction: column;
+	position: absolute;
+	left: 4dp;
+	right: 16dp;
+	bottom: 10dp;
+	height: 240dp;
+	box-sizing: border-box;
+	padding-top: 10dp;
+}
+
+/* (a rule over the details when the grid is there, scrolling under it; none under the boxes) */
+body.eq-below.eq-grid-mode #eq-below {
+	border-top: 1dp #22272f;
+}
+
+body.eq-below .eq-box {
+	width: 62dp;
+	height: 62dp;
+	margin-right: 8dp;
+}
+
+body.eq-below .eq-cell {
+	width: 80dp;
+	height: 80dp;
+	margin-right: 8dp;
+	margin-bottom: 8dp;
+}
+
+body.eq-below .eq-cell:nth-child(4n) {
+	margin-right: 0;
+}
+
+.eb-head {
+	display: flex;
+	flex-direction: row;
+	flex-shrink: 0;
+}
+
+/* the item's picture, unframed */
+.eb-picture {
+	display: block;
+	position: relative;
+	flex-shrink: 0;
+	width: 100dp;
+	height: 100dp;
+	margin: 0 14dp 4dp 0;
+}
+
+.eb-picture kf4-picture {
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 0;
+}
+
+.eb-words {
+	flex: 1;
+	min-width: 0;
+}
+
+#eq-below .eq-detail-name {
+	font-size: 17dp;
+	margin-bottom: 4dp;
+}
+
+#eq-below .eq-facts {
+	margin-top: 0;
+}
+
+#eq-below .eq-fact {
+	font-size: 14dp;
+	padding: 0;
+}
+
+#eb-scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding-right: 8dp;
+}
+
+#eb-scroll .eq-text {
+	margin-top: 6dp;
+}
+
 /* ---- The Status page ------------------------------------------------------------------------------------------- */
 .st-scroll {
 	flex: 1;
@@ -570,10 +675,11 @@ kf4-picture {
 }
 
 /* the categories, over the grid: Q and E (the shoulder buttons) step through them */
+/* (one row, Arrange's sixteen with its keys too: past the grid's width if need be, into the column's margin) */
 #eq-cats {
 	display: flex;
 	flex-direction: row;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: center;
 	margin-top: 8dp;
 }
@@ -582,8 +688,9 @@ kf4-picture {
 .eq-cat {
 	display: block;
 	position: relative;
-	width: 22dp;
-	height: 24dp;
+	flex-shrink: 0;
+	width: 20dp;
+	height: 22dp;
 	margin: 0 1dp;
 	border-bottom: 2dp #00000000;
 }
@@ -606,8 +713,9 @@ kf4-picture {
 /* the keys or buttons that change the category, as Holyland's menu shows its sections' (kf4.rcss: tab.end) */
 .eq-cat-key {
 	display: block;
+	flex-shrink: 0;
 	color: #8790a0;
-	margin: 0 5dp;
+	margin: 0 4dp;
 }
 
 .eq-cat-key keycap {
@@ -645,6 +753,11 @@ kf4-picture {
 /* ---- The main menu: the game's own buttons down the left, the figure in the middle, the status on the right ------- */
 body.eq-menu-page #eq-info, body.eq-menu-page #eq-slot-line {
 	display: none;
+}
+
+/* (its title hidden but keeping its place: the parts as tall as on the other pages) */
+body.eq-menu-page #eq-title {
+	visibility: hidden;
 }
 
 #mm-lines {

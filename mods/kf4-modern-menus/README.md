@@ -89,7 +89,9 @@ Items page, are the game's pictures of a common one of each, small: faint, and i
 ## Keys
 
 Arrows (WASD) move, Enter (F) chooses, Space (the game's Square) hides or shows the words over the figure, Esc
-(Backspace) goes back or closes, Z and C turn the figure. The controller: the d-pad, Cross, Square, Circle, Start; the shoulder buttons turn (on the Items page, they step the categories). The mouse: point, click, right-click to go
+(Backspace) goes back or closes, Z and C turn the figure (the Turn Character keys: change them in the player menu's
+**Mods**, where the setting **Item Details Under the Boxes** also moves the Equipment page's item details under the
+boxes, made smaller, so they never cover the figure). The controller: the d-pad, Cross, Square, Circle, Start; the shoulder buttons turn (on the Items page, they step the categories). The mouse: point, click, right-click to go
 back, and drag the figure to turn it.
 
 ## How the figure is drawn
@@ -97,7 +99,9 @@ back, and drag the figure to turn it.
 From the game's own equipment-screen models on the disc (`menu/equip/iNNNN.mod`, posed by `menu/equip/aNNN.mi2`, the
 metal's shine from `menu/menu.tmx`), worked out as the game's equipment screen does it, and drawn by the mod on a
 thread of its own into a picture the page shows (src/figure.cpp). Nothing of the game's drawing or GS memory is used,
-so it is as sharp as the window. The pictures of the items (`menu/select2/iNNNN.mod`, spells' `menu/select/mNNNN.mod`)
+so it is as sharp as the window. Each strip of a model is blended as the game blends it (see-through edges, and the
+glows added on top, as on the Moonlight Sword), and the picture is drawn in bands of rows by as many threads as the
+processor has cores, less one for the game (one thread on a one- or two-core processor). The pictures of the items (`menu/select2/iNNNN.mod`, spells' `menu/select/mNNNN.mod`)
 are read on the same thread.
 
 ## Files

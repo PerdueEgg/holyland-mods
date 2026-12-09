@@ -14,11 +14,11 @@
 	<div id="eq-screen">
 		<div id="eq-title"></div>
 		<div id="eq-body">
-			<div id="eq-left-column"><div id="eq-slot-line"></div><div id="eq-left"></div></div>
+			<div id="eq-left-column"><div id="eq-slot-line"></div><div id="eq-left"></div><div id="eq-below"></div></div>
 			<div id="eq-middle">
-				<div class="ice ice-left"></div>
 				<kf4-figure id="eq-figure"/>
 				<div id="eq-info"></div>
+				<div class="ice ice-left"></div>
 			</div>
 			<div id="eq-detail" class="eq-framed">
 				<kf4-panel/>

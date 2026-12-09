@@ -141,12 +141,13 @@ struct Vec4 {
 struct Vertex {
     uint16_t point, normal;
     float s, t;
-    float colour[3];
+    float colour[4]; // r, g, b, a (0x80 one)
 };
 
 struct Strip {
     int prim;      // GS PRIM: 3 triangles, 4 a strip, 5 a fan; 0x10 textured
     int shine;     // shines[] of its second pass, -1 none
+    int alpha;     // its ALPHA_1 when PRIM's ABE is on: 0x44 (Cs - Cd) * As + Cd, 0x48 Cs * As + Cd (a glow)
     std::vector<Vertex> vertices;
 };
 
@@ -194,6 +195,7 @@ std::unique_ptr<Model> read_model(int number) {
             uint32_t count = get<uint16_t>(b, strip_at);
             strip.prim = get<uint16_t>(b, strip_at + 6);
             strip.shine = shine_of(get<uint64_t>(b, strip_at + 16));
+            strip.alpha = get<uint16_t>(b, strip_at + 4) & 0xFF;
             for (uint32_t v = 0; v < count; v++) {
                 size_t va = strip_at + 0x20 + v * 0x20;
                 Vertex vertex;
@@ -201,7 +203,7 @@ std::unique_ptr<Model> read_model(int number) {
                 vertex.normal = get<uint16_t>(b, va + 2);
                 vertex.s = get<float>(b, va + 8);
                 vertex.t = get<float>(b, va + 12);
-                for (int c = 0; c < 3; c++) {
+                for (int c = 0; c < 4; c++) {
                     vertex.colour[c] = get<float>(b, va + 16 + c * 4);
                 }
                 if (vertex.point < points && vertex.normal < std::max(normals, 1u)) {
@@ -373,25 +375,36 @@ struct SlotPart {
 // A point on the picture: x, y in pixels, 1/depth, and what is shaded across it (over depth, for perspective)
 struct ScreenVertex {
     float x, y, inv;
-    float a[7]; // s, t, r, g, b, shine s, shine t (each times inv)
+    float a[8]; // s, t, r, g, b, shine s, shine t, a (each times inv)
 };
 
 struct Target {
     int width, height;
     std::vector<float> depth;   // 1/depth: larger is nearer (0 nothing)
-    std::vector<uint8_t> rgb;
+    std::vector<uint8_t> rgb;   // premultiplied by cover
+    std::vector<float> cover;   // how much is drawn there, 0..1 (less than 1 only where a see-through strip is)
 };
 
+// How a strip is drawn: as the game's menu sends it (each strip with its own ALPHA_1, and a second pass with the
+// shine), with the picture premultiplied (rgb, and cover: how much of what is behind the figure is hidden).
+//   opaque (no ABE): the colour, written to the depth
+//   0x44: (Cs - Cd) * As + Cd, As the texture's alpha times the points' (see-through: a cloth's edge)
+//   0x48: Cs * As + Cd, added to what is there (a glow, the Moonlight Sword's)
+// The shine's pass is Cd * As + Cs with its texture's colour and alpha (on what is behind too: cover with it).
+// Blended strips test the depth and do not write it, and are drawn after everything opaque.
+enum Blend { OPAQUE = 0, OVER = 0x44, ADD = 0x48 };
+
+// (only the rows from `top` to `foot`, inclusive: the band of the picture one thread draws)
 void triangle(Target &target, const ScreenVertex &v0, const ScreenVertex &v1, const ScreenVertex &v2,
-              const Texture *texture, const Texture *shine) {
+              const Texture *texture, const Texture *shine, int blend, int top, int foot) {
     float area = (v1.x - v0.x) * (v2.y - v0.y) - (v1.y - v0.y) * (v2.x - v0.x);
     if (std::fabs(area) < 1e-6f) {
         return;
     }
     int x0 = std::max(0, int(std::floor(std::min({v0.x, v1.x, v2.x}))));
     int x1 = std::min(target.width - 1, int(std::ceil(std::max({v0.x, v1.x, v2.x}))));
-    int y0 = std::max(0, int(std::floor(std::min({v0.y, v1.y, v2.y}))));
-    int y1 = std::min(target.height - 1, int(std::ceil(std::max({v0.y, v1.y, v2.y}))));
+    int y0 = std::max(top, int(std::floor(std::min({v0.y, v1.y, v2.y}))));
+    int y1 = std::min(foot, int(std::ceil(std::max({v0.y, v1.y, v2.y}))));
     if (x0 > x1 || y0 > y1) {
         return;
     }
@@ -404,8 +417,8 @@ void triangle(Target &target, const ScreenVertex &v0, const ScreenVertex &v1, co
     float row1 = ((v2.x - px0) * (v0.y - py0) - (v2.y - py0) * (v0.x - px0)) * inv_area;
     // attributes as planes in the weights: value = base + w0 * d0 + w1 * d1
     float d_inv0 = v0.inv - v2.inv, d_inv1 = v1.inv - v2.inv;
-    float base[7], d0[7], d1[7];
-    for (int i = 0; i < 7; i++) {
+    float base[8], d0[8], d1[8];
+    for (int i = 0; i < 8; i++) {
         base[i] = v2.a[i];
         d0[i] = v0.a[i] - v2.a[i];
         d1[i] = v1.a[i] - v2.a[i];
@@ -423,42 +436,76 @@ void triangle(Target &target, const ScreenVertex &v0, const ScreenVertex &v1, co
                 continue;
             }
             float depth = 1.0f / inv;
-            float a[7];
-            for (int i = 0; i < 7; i++) {
+            float a[8];
+            for (int i = 0; i < 8; i++) {
                 a[i] = (base[i] + w0 * d0[i] + w1 * d1[i]) * depth;
             }
             float colour[3] = {a[2], a[3], a[4]};
+            float alpha = a[7] * (1.0f / 128.0f);
             if (texture != nullptr) { // modulate: texture times colour, 0x80 being one
                 float texel[4];
                 texture->sample(a[0], a[1], texel);
                 for (int c = 0; c < 3; c++) {
                     colour[c] = texel[c] * colour[c] * (1.0f / 128.0f);
                 }
+                alpha *= texel[3] * (1.0f / 128.0f);
             }
-            if (shine != nullptr) { // (Cd * As) + Cs
-                float texel[4];
-                shine->sample(a[5], a[6], texel);
+            alpha = std::clamp(alpha, 0.0f, 1.0f);
+            uint8_t *rgb = &target.rgb[at * 3];
+            if (blend == OPAQUE) {
+                target.depth[at] = inv;
+                target.cover[at] = 1.0f;
                 for (int c = 0; c < 3; c++) {
-                    colour[c] = std::min(colour[c], 255.0f) * texel[3] * (1.0f / 128.0f) + texel[c];
+                    rgb[c] = uint8_t(std::clamp(colour[c], 0.0f, 255.0f));
+                }
+            } else if (blend == ADD) {
+                for (int c = 0; c < 3; c++) {
+                    float now = float(rgb[c]) + std::clamp(colour[c], 0.0f, 255.0f) * alpha;
+                    rgb[c] = uint8_t(std::clamp(now + 0.5f, 0.0f, 255.0f));
+                }
+            } else if (alpha > 0.0f) {
+                float keep = 1.0f - alpha;
+                target.cover[at] = alpha + target.cover[at] * keep;
+                for (int c = 0; c < 3; c++) {
+                    float now = std::clamp(colour[c], 0.0f, 255.0f) * alpha + float(rgb[c]) * keep;
+                    rgb[c] = uint8_t(std::clamp(now + 0.5f, 0.0f, 255.0f));
                 }
             }
-            target.depth[at] = inv;
-            for (int c = 0; c < 3; c++) {
-                target.rgb[at * 3 + c] = uint8_t(std::clamp(colour[c], 0.0f, 255.0f));
+            if (shine != nullptr) { // Cd * As + Cs
+                float texel[4];
+                shine->sample(a[5], a[6], texel);
+                float as = std::clamp(texel[3] * (1.0f / 128.0f), 0.0f, 2.0f);
+                for (int c = 0; c < 3; c++) {
+                    float now = float(rgb[c]) * as + texel[c];
+                    rgb[c] = uint8_t(std::clamp(now + 0.5f, 0.0f, 255.0f));
+                }
+                if (as < 1.0f) { // (what is behind is darkened by it too)
+                    target.cover[at] = 1.0f - (1.0f - target.cover[at]) * as;
+                }
             }
         }
     }
 }
 
 // The camera: the figure (about 180 units tall, its feet at 0 and its head up at -180, y down as the game has it) seen
-// from in front, from `DISTANCE` away, `VIEW` units of it from top to bottom
-constexpr float DISTANCE = 1100.0f, VIEW = 205.0f, MIDDLE_Y = -89.0f;
+// from in front, from `DISTANCE` away, `VIEW` units of it from top to bottom (with room round it: a long weapon in frame)
+constexpr float DISTANCE = 1100.0f, VIEW = 228.0f, MIDDLE_Y = -89.0f;
 
 } // namespace
 
 int frame_count(int index) {
     const Bytes &m = motion(index);
     return std::max(1, int(get<uint32_t>(m, 12)));
+}
+
+// How many threads draw the figure: the processor's cores less one (for the game), from 1 (an old one-core processor:
+// all drawn by the worker, as before) to 8
+int band_count() {
+    static const int count = [] {
+        unsigned cores = std::thread::hardware_concurrency(); // (0: not known)
+        return int(std::clamp(cores > 1 ? cores - 1 : 1u, 1u, 8u));
+    }();
+    return count;
 }
 
 bool draw(const EqFigureSpec &spec, int frame, float yaw, int width, int height, Image &out) {
@@ -511,11 +558,19 @@ bool draw(const EqFigureSpec &spec, int frame, float yaw, int width, int height,
     Target target{out.width * scale, out.height * scale, {}, {}};
     target.depth.assign(size_t(target.width) * target.height, 0.0f);
     target.rgb.assign(size_t(target.width) * target.height * 3, 0);
+    target.cover.assign(size_t(target.width) * target.height, 0.0f);
     float focal = float(target.height) / VIEW * DISTANCE;
     float centre_x = float(target.width) * 0.5f, centre_y = float(target.height) * 0.5f;
 
     std::vector<ScreenVertex> points;
     std::vector<Vec4> normals;
+    struct Deferred {
+        ScreenVertex v0, v1, v2;
+        const Texture *texture, *shine;
+        int blend;
+    };
+    std::vector<Deferred> opaque;      // the triangles, gathered, then drawn in bands of rows at once (draw_bands)
+    std::vector<Deferred> see_through; // the see-through strips' triangles, drawn last
     for (int s = 0; s < SLOTS; s++) {
         const SlotPart &sp = parts[s];
         if (sp.part == nullptr || left_out[s]) {
@@ -548,27 +603,56 @@ bool draw(const EqFigureSpec &spec, int frame, float yaw, int width, int height,
         for (const Strip &strip : part.strips) {
             const Texture *strip_texture = (strip.prim & 0x10) ? texture : nullptr;
             const Texture *shine = strip.shine >= 0 ? &shines[strip.shine] : nullptr;
+            int blend = (strip.prim & 0x40) == 0 ? OPAQUE : strip.alpha == ADD ? ADD : OVER; // (PRIM's ABE)
             std::vector<ScreenVertex> vs(strip.vertices.size());
             for (size_t i = 0; i < strip.vertices.size(); i++) {
                 const Vertex &vertex = strip.vertices[i];
                 ScreenVertex v = points[vertex.point];
                 const Vec4 &n = vertex.normal < normals.size() ? normals[vertex.normal] : Vec4{};
-                float shaded[7] = {vertex.s, vertex.t, vertex.colour[0], vertex.colour[1], vertex.colour[2],
-                                   (n.x + 1.0f) * 0.5f, (n.y + 1.0f) * 0.5f};
-                for (int a = 0; a < 7; a++) {
+                float shaded[8] = {vertex.s, vertex.t, vertex.colour[0], vertex.colour[1], vertex.colour[2],
+                                   (n.x + 1.0f) * 0.5f, (n.y + 1.0f) * 0.5f, vertex.colour[3]};
+                for (int a = 0; a < 8; a++) {
                     v.a[a] = shaded[a] * v.inv;
                 }
                 vs[i] = v;
             }
             int kind = strip.prim & 7;
             for (size_t i = 0; i + 2 < vs.size(); i += kind == 3 ? 3 : 1) {
-                if (kind == 5) {
-                    triangle(target, vs[0], vs[i + 1], vs[i + 2], strip_texture, shine);
+                const ScreenVertex &a = kind == 5 ? vs[0] : vs[i];
+                if (blend) { // (after everything opaque: what is behind it is there to show through)
+                    see_through.push_back({a, vs[i + 1], vs[i + 2], strip_texture, shine, blend});
                 } else {
-                    triangle(target, vs[i], vs[i + 1], vs[i + 2], strip_texture, shine);
+                    opaque.push_back({a, vs[i + 1], vs[i + 2], strip_texture, shine, OPAQUE});
                 }
             }
         }
+    }
+    // each band of rows by its own thread, every triangle in the same order in each: the same picture as drawn by one
+    auto band = [&](int top, int foot) {
+        for (const Deferred &d : opaque) {
+            triangle(target, d.v0, d.v1, d.v2, d.texture, d.shine, d.blend, top, foot);
+        }
+        for (const Deferred &d : see_through) {
+            triangle(target, d.v0, d.v1, d.v2, d.texture, d.shine, d.blend, top, foot);
+        }
+    };
+    int bands = std::min(band_count(), std::max(1, target.height / 64));
+    std::vector<std::thread> helpers;
+    int rows = (target.height + bands - 1) / bands;
+    for (int b = 1; b < bands; b++) {
+        int top = b * rows, foot = std::min(target.height, top + rows) - 1;
+        if (top > foot) {
+            break;
+        }
+        try {
+            helpers.emplace_back(band, top, foot);
+        } catch (...) { // (no thread to be had: drawn here)
+            band(top, foot);
+        }
+    }
+    band(0, std::min(target.height, rows) - 1);
+    for (std::thread &t : helpers) {
+        t.join();
     }
 
     // halved into the picture, premultiplied
@@ -578,11 +662,9 @@ bool draw(const EqFigureSpec &spec, int frame, float yaw, int width, int height,
             for (int sy = 0; sy < scale; sy++) {
                 for (int sx = 0; sx < scale; sx++) {
                     size_t at = size_t(y * scale + sy) * target.width + size_t(x * scale + sx);
-                    if (target.depth[at] > 0.0f) {
-                        covered += 1.0f;
-                        for (int c = 0; c < 3; c++) {
-                            sum[c] += target.rgb[at * 3 + c];
-                        }
+                    covered += target.cover[at];
+                    for (int c = 0; c < 3; c++) {
+                        sum[c] += target.rgb[at * 3 + c];
                     }
                 }
             }
@@ -598,7 +680,8 @@ bool draw(const EqFigureSpec &spec, int frame, float yaw, int width, int height,
     if (timings < 3) { // (the first few, to the log: how long a picture of the figure takes)
         timings++;
         auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
-        equipment_log("the figure drawn at %dx%d (x%d) in %.1f ms", out.width, out.height, scale, ms);
+        equipment_log("the figure drawn at %dx%d (x%d, %d threads) in %.1f ms", out.width, out.height, scale,
+                      std::min(band_count(), std::max(1, target.height / 64)), ms);
     }
     return true;
 }

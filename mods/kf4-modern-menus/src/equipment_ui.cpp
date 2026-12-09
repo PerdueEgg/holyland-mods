@@ -10,6 +10,7 @@
 #include "equipment_ui.hpp"
 #include "panel.hpp"
 
+#include <initializer_list>
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/CallbackTexture.h>
 #include <RmlUi/Core/Geometry.h>
@@ -21,6 +22,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -64,7 +66,8 @@ const char *const kind_names[EQK_COUNT] = {"Weapon", "Shield", "Helm",  "Armor",
 
 enum Mode { BOXES, GRID };
 enum Tab { TAB_EQUIPMENT, TAB_STATUS, TAB_ITEMS, TAB_MAGIC, TAB_ARRANGE, TAB_MENU, TAB_COUNT };
-const char *const tab_names[TAB_COUNT] = {"Equipment", "Status", "Items", "Magic", "Arrange", ""};
+// (the main menu's is hidden, kept for its height: the right part as tall as on the other pages)
+const char *const tab_names[TAB_COUNT] = {"Equipment", "Status", "Items", "Magic", "Arrange", "Menu"};
 
 // The main menu's lines, as the game's: its own buttons (menu/menu.tmx's word pictures, by block) and where each goes
 enum MenuGo { GO_PAGE, GO_JOURNAL, GO_SYSTEM };
@@ -136,7 +139,7 @@ struct Page {
     int menu_line = 0;        // the main menu's focused line
     bool from_menu = false;   // the pages were reached from the main menu: Back goes back to it
     EqGear gear{};
-    std::string left_rml, detail_rml, prompts_rml, info_rml, slot_line_rml, title_rml, showcase_rml;
+    std::string left_rml, detail_rml, prompts_rml, info_rml, slot_line_rml, title_rml, showcase_rml, below_rml;
 };
 Page page;
 
@@ -243,17 +246,27 @@ void move_box(int dx, int dy) {
     }
 }
 
+// Where a step in a grid of `count` lands: down past the end, onto the last row's last when there is a row below (the
+// one under the focus being empty); nowhere new off the top or the foot; across, the ends held
+int grid_step(int cell, int next, int dy, int count) {
+    if (next >= 0 && next < count) {
+        return next;
+    }
+    if (dy > 0 && cell / GRID_COLUMNS < (count - 1) / GRID_COLUMNS) {
+        return count - 1;
+    }
+    if (dy != 0) {
+        return cell;
+    }
+    return std::clamp(next, 0, count - 1);
+}
+
 void move_cell(int dx, int dy) {
     if (!grid_ready() || page.gear.list_count == 0) {
         return;
     }
     int next = page.cell + dx + dy * GRID_COLUMNS;
-    if (next < 0 || next >= page.gear.list_count) {
-        if (dy != 0) {
-            return;
-        }
-        next = std::clamp(next, 0, page.gear.list_count - 1);
-    }
+    next = grid_step(page.cell, next, dy, page.gear.list_count);
     if (page.cell != next) {
         page.cell = next;
         page.scroll_wanted = true;
@@ -563,6 +576,75 @@ std::string item_head_rml(const std::string &name, bool empty, const std::string
            "</div></div>";
 }
 
+// An item's facts: its length, weight, condition, MP and how many are held, those it has
+std::string facts_rml(const EqItem &shown) {
+    std::string words;
+    if (shown.length >= 0) {
+        words += "<div class=\"eq-fact\"><span>Length</span><span>" + tenths(shown.length) + " ft</span></div>";
+    }
+    if (shown.weight > 0) {
+        words += "<div class=\"eq-fact\"><span>Weight</span><span>" + tenths(shown.weight) + "</span></div>";
+    }
+    if (shown.condition >= 0) {
+        words += "<div class=\"eq-fact\"><span>Condition</span><span>" + std::to_string(shown.condition) + "%</span></div>";
+    }
+    if (shown.mp > 0) {
+        words += "<div class=\"eq-fact\"><span>MP</span><span>" + std::to_string(shown.mp) + "</span></div>";
+    }
+    if (shown.count >= 0) {
+        words += "<div class=\"eq-fact\"><span>No. Held</span><span>" + std::to_string(shown.count) + "</span></div>";
+    }
+    return words;
+}
+
+// The "details_below" setting's Equipment page: the focused item under the boxes, in place of over the figure. Its
+// picture in a small frame, its name and facts beside it, and its numbers and the game's description under them,
+// those scrolling when they are longer than the room (no slot line: the one over the boxes says it)
+std::string detail_below_rml() {
+    const EqItem *box = page.mode == GRID ? grid_box() : focused_box();
+    const EqItem *shown = page.mode == GRID ? focused_choice() : box;
+    const EqGear &g = page.gear;
+    if (shown == nullptr) {
+        return "";
+    }
+    // (the picture unframed: the place is small, and the picture the larger without the wisps)
+    std::string rml = "<div class=\"eb-head\"><div class=\"eb-picture\">" +
+                      (shown->picture >= 0 && !shown->empty ? "<kf4-picture code=\"" + std::to_string(shown->picture) + "\"/>"
+                                                            : std::string()) +
+                      "</div><div class=\"eb-words\"><div class=\"eq-detail-name" + std::string(shown->empty ? " empty" : "") +
+                      "\">" + (shown->empty ? std::string("None") : escaped(shown->name)) + "</div>";
+    if (!shown->empty) {
+        rml += "<div class=\"eq-facts\">" + facts_rml(*shown) + "</div>";
+    }
+    rml += "</div></div><div id=\"eb-scroll\">";
+    if (!shown->empty) {
+        if (shown->numbers_kind != 0) {
+            rml += stats_rml(shown->numbers_kind == EQ_ATTACK ? "Offense" : "Defense", shown->numbers, nullptr);
+        }
+        if (shown->has_resist) {
+            rml += resist_rml("Resistance", shown->resist, nullptr);
+        }
+        if (g.focus.kind == shown->kind && g.focus.value == shown->value && g.focus.text[0]) {
+            rml += "<div class=\"eq-text\">" + escaped(g.focus.text) + "</div>";
+        }
+    }
+    return rml + "</div>";
+}
+
+// The keyboard key a turn key is bound to (the "turn_left" and "turn_right" keys: Z and C unless the player chose
+// others); SDL_SCANCODE_UNKNOWN when it is unbound or bound to something else
+SDL_Scancode turn_key(const char *key) {
+    const char *name = equipment_api->key_name(equipment_mod, key);
+    if (name == nullptr || std::strncmp(name, "key:", 4) != 0) {
+        return SDL_SCANCODE_UNKNOWN;
+    }
+    return SDL_GetScancodeFromName(name + 4);
+}
+
+bool details_below() {
+    return equipment_api->setting(equipment_mod, "details_below") != 0;
+}
+
 // The Equipment page's middle, over the figure: the focused box's or choice's item, as the Items page shows an item
 std::string detail_item_rml() {
     const EqItem *box = page.mode == GRID ? grid_box() : focused_box();
@@ -582,24 +664,7 @@ std::string detail_item_rml() {
         words += "<div class=\"eq-detail-note\">Equipped</div>";
     }
     if (!shown->empty) {
-        words += "<div class=\"eq-facts st-gap\">";
-        if (shown->length >= 0) {
-            words += "<div class=\"eq-fact\"><span>Length</span><span>" + tenths(shown->length) + " ft</span></div>";
-        }
-        if (shown->weight > 0) {
-            words += "<div class=\"eq-fact\"><span>Weight</span><span>" + tenths(shown->weight) + "</span></div>";
-        }
-        if (shown->condition >= 0) {
-            words += "<div class=\"eq-fact\"><span>Condition</span><span>" + std::to_string(shown->condition) +
-                     "%</span></div>";
-        }
-        if (shown->mp > 0) {
-            words += "<div class=\"eq-fact\"><span>MP</span><span>" + std::to_string(shown->mp) + "</span></div>";
-        }
-        if (shown->count >= 0) {
-            words += "<div class=\"eq-fact\"><span>No. Held</span><span>" + std::to_string(shown->count) + "</span></div>";
-        }
-        words += "</div>";
+        words += "<div class=\"eq-facts st-gap\">" + facts_rml(*shown) + "</div>";
     }
     std::string rml = item_head_rml(shown->empty ? std::string("None") : escaped(shown->name), shown->empty,
                                     box != nullptr ? box_name(*box) : std::string(), words, shown->picture);
@@ -880,8 +945,10 @@ void move_menu(int dy) {
 void set_open(bool open);
 
 // The Equipment page's words over the figure, hidden or shown
+bool details_below();
+
 void toggle_info() {
-    if (page.tab != TAB_EQUIPMENT) {
+    if (page.tab != TAB_EQUIPMENT || details_below()) {
         return;
     }
     page.info_hidden = !page.info_hidden;
@@ -969,12 +1036,7 @@ void move_use(int dx, int dy) {
     }
     int &cell = use_cell();
     int next = cell + dx + dy * GRID_COLUMNS;
-    if (next < 0 || next >= count) {
-        if (dy != 0) {
-            return;
-        }
-        next = std::clamp(next, 0, count - 1);
-    }
+    next = grid_step(cell, next, dy, count);
     if (next != cell) {
         cell = next;
         page.scroll_wanted = true;
@@ -1144,9 +1206,10 @@ std::string prompts_rml() {
              : g::button(PadButton::dpad_vertical) + g::button(PadButton::dpad_horizontal);
     const std::string move = prompt(all_ways, "Move");
     const std::string shoulders = input(PadButton::left_shoulder, "Q") + input(PadButton::right_shoulder, "E");
-    const std::string turn = prompt(keys ? g::key("Z") + g::key("C")
-                                         : g::button(PadButton::left_shoulder) + g::button(PadButton::right_shoulder),
-                                    "Turn");
+    const std::string turn_keys = keys ? g::bound_key(equipment_api->key_name(equipment_mod, "turn_left")) +
+                                             g::bound_key(equipment_api->key_name(equipment_mod, "turn_right"))
+                                       : g::button(PadButton::left_shoulder) + g::button(PadButton::right_shoulder);
+    const std::string turn = turn_keys.empty() ? std::string() : prompt(turn_keys, "Turn");
     const std::string choose = input(PadButton::south, "Return");
     const std::string back_key = input(PadButton::east, "Escape");
     // (Esc: back to the main menu when the page was reached from it, else the page closes; the page's own key, when it
@@ -1166,7 +1229,8 @@ std::string prompts_rml() {
     case TAB_ARRANGE:
         return move + prompt(shoulders, "Category") + prompt(choose, "Show / Hide") + prompt(back_key, leave);
     default: {
-        std::string text = prompt(input(PadButton::west, "Space"), page.info_hidden ? "Show Text" : "Hide Text");
+        std::string text = details_below() ? std::string()
+                                           : prompt(input(PadButton::west, "Space"), page.info_hidden ? "Show Text" : "Hide Text");
         if (page.mode == GRID) {
             return move + prompt(choose, "Equip") + text + turn + prompt(back_key, "Back");
         }
@@ -1206,6 +1270,8 @@ void write_page() {
     page.document->SetClass("eq-status-page", page.tab == TAB_STATUS);
     page.document->SetClass("eq-menu-page", page.tab == TAB_MENU);
     if (page.tab == TAB_MENU) {
+        page.document->SetClass("eq-below", false);
+        set_inner("eq-below", page.below_rml, "");
         set_inner("eq-slot-line", page.slot_line_rml, "");
         set_inner("eq-left", page.left_rml, menu_left_rml());
         set_inner("eq-right", page.detail_rml, menu_status_rml());
@@ -1217,7 +1283,13 @@ void write_page() {
         }
         return;
     }
-    page.document->SetClass("eq-info-hidden", page.tab == TAB_EQUIPMENT && page.info_hidden);
+    bool below = page.tab == TAB_EQUIPMENT && details_below();
+    page.document->SetClass("eq-below", below);
+    page.document->SetClass("eq-grid-mode", page.mode == GRID);
+    page.document->SetClass("eq-info-hidden", page.tab == TAB_EQUIPMENT && page.info_hidden && !below);
+    if (!below) {
+        set_inner("eq-below", page.below_rml, "");
+    }
     // (the figure on the Equipment and Status pages; the focused item or spell, large, on the Items and Magic pages)
     page.document->SetClass("eq-use-page", is_use_page(page.tab));
     if (page.tab == TAB_STATUS) {
@@ -1263,7 +1335,18 @@ void write_page() {
             }
         }
     }
-    set_inner("eq-info", page.info_rml, detail_item_rml());
+    if (below) {
+        set_inner("eq-info", page.info_rml, "");
+        std::string rml = detail_below_rml();
+        if (rml != page.below_rml) {
+            set_inner("eq-below", page.below_rml, rml);
+            if (Rml::Element *scroll = page.document->GetElementById("eb-scroll")) {
+                scroll->SetScrollTop(0); // (a new item's description from its top)
+            }
+        }
+    } else {
+        set_inner("eq-info", page.info_rml, detail_item_rml());
+    }
     set_inner("eq-right", page.detail_rml, detail_player_rml());
     set_inner("eq-slot-line", page.slot_line_rml, slot_line_rml());
 }
@@ -1349,13 +1432,12 @@ void set_open(bool open) {
         page.mode = BOXES;
         equipment_show_status(uses_status(page.tab)); // (it opens on the page it was last left on)
         page.grid_box = -1;
-        page.left_rml.clear();
-        page.detail_rml.clear();
-        page.prompts_rml.clear();
-        page.info_rml.clear();
-        page.slot_line_rml.clear();
-        page.title_rml.clear();
-        page.showcase_rml.clear();
+        // (what each part was last given is forgotten: written again, the empty too, since the parts keep what they had
+        // when the page was last open, and a part to be left empty would otherwise keep it)
+        for (std::string *kept : {&page.left_rml, &page.detail_rml, &page.prompts_rml, &page.info_rml, &page.slot_line_rml,
+                                  &page.title_rml, &page.showcase_rml, &page.below_rml}) {
+            *kept = "\x01";
+        }
     } else {
         page.document->Hide();
         picture_textures.clear(); // (made again from the pictures read when it opens: none left over at quitting)
@@ -1745,15 +1827,16 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
             choose();
         } else if (!e.key.repeat && key == SDL_SCANCODE_SPACE) { // (the game's Square)
             toggle_info();
-        } else if (key == SDL_SCANCODE_Z) {
+        } else if (key != SDL_SCANCODE_UNKNOWN && key == turn_key("turn_left")) {
             page.turning = 1;
-        } else if (key == SDL_SCANCODE_C) {
+        } else if (key != SDL_SCANCODE_UNKNOWN && key == turn_key("turn_right")) {
             page.turning = -1;
         }
         return true;
     }
     case SDL_EVENT_KEY_UP:
-        if (e.key.scancode == SDL_SCANCODE_Z || e.key.scancode == SDL_SCANCODE_C) {
+        if (e.key.scancode != SDL_SCANCODE_UNKNOWN &&
+            (e.key.scancode == turn_key("turn_left") || e.key.scancode == turn_key("turn_right"))) {
             page.turning = 0;
         }
         return true;
@@ -1854,7 +1937,7 @@ void before_update(int width, int height) {
         pad_direction(page.pad_held);
         page.pad_next_ms = now + 110;
     }
-    EqGear gear;
+    static EqGear gear; // (large: not on the stack)
     if (equipment_gear_copy(&gear) && gear.valid) {
         page.gear = gear;
     }
