@@ -622,6 +622,7 @@ std::mutex lock;
 std::condition_variable wake;
 std::map<int, std::unique_ptr<Image>> pictures; // read (nullptr: could not be)
 std::vector<int> pictures_wanted;
+int picture_reading = -1; // the picture the worker is reading now (with the lock released): not asked for again
 std::thread worker;
 bool quitting;
 bool has_wanted;
@@ -681,10 +682,13 @@ void work() {
         if (!pictures_wanted.empty()) { // (the pictures first: they are quick, and many are wanted at once)
             int code = pictures_wanted.back();
             pictures_wanted.pop_back();
+            picture_reading = code;
             held.unlock();
             std::unique_ptr<Image> image = read_picture(code);
             held.lock();
-            pictures[code] = std::move(image);
+            picture_reading = -1;
+            // (once read, a picture is never replaced or freed: the page's textures keep pointers to it)
+            pictures.emplace(code, std::move(image));
             continue;
         }
         Wanted now = wanted;
@@ -726,7 +730,8 @@ const Image *picture(int code) {
     if (found != pictures.end()) {
         return found->second.get(); // (never changed or freed once read)
     }
-    if (std::find(pictures_wanted.begin(), pictures_wanted.end(), code) == pictures_wanted.end() && !quitting) {
+    if (code != picture_reading &&
+        std::find(pictures_wanted.begin(), pictures_wanted.end(), code) == pictures_wanted.end() && !quitting) {
         pictures_wanted.push_back(code);
         if (!worker.joinable()) {
             worker = std::thread(work);

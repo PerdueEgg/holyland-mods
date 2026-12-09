@@ -100,6 +100,9 @@ extern "C" {
 }
 #include "prompt_glyphs.hpp"
 
+int journal_menus_key_page(const void *sdl_event); // (menus_link.cpp)
+int journal_menus_open_page(int page);
+
 namespace ui {
 bool game_menu_art_on_disc(); // (Holyland's player menu: the disc has the game's own menu art)
 }
@@ -1019,6 +1022,20 @@ void apply() {
     }
 }
 
+// A Modern Menus page's key (menus_link.cpp), pressed on the journal's page: the journal closes, and that page opens in
+// its place. true when the input was one.
+bool menus_key(const SDL_Event &e) {
+    int page = journal_menus_key_page(&e);
+    if (page < 0) {
+        return false;
+    }
+    set_open(false);
+    if (!journal_menus_open_page(page)) {
+        set_open(true); // (it could not open now: the journal stays)
+    }
+    return true;
+}
+
 bool event(const SDL_Event &e, float pixels_per_unit) {
     if (!journal.open) {
         return false;
@@ -1058,6 +1075,8 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
             change_tab(-1);
         } else if (!e.key.repeat && (key == SDL_SCANCODE_E || key == SDL_SCANCODE_TAB)) {
             change_tab(1);
+        } else {
+            menus_key(e); // (a Modern Menus page's key, as the player bound it)
         }
         return true;
     }
@@ -1069,6 +1088,9 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
         return true;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         journal.pad = true;
+        if (menus_key(e)) { // (a Modern Menus page's key the player bound to a controller button)
+            return true;
+        }
         switch (e.gbutton.button) {
         case SDL_GAMEPAD_BUTTON_EAST:
             go_back();

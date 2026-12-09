@@ -245,6 +245,16 @@ void equipment_equip(int kind, int slot, int value) {
     wanted_puts.push_back({kind, slot, value});
 }
 
+// For the journal mod's page (on the menus' thread, while it is open): this mod's page keys work there too. The page an
+// input opens (-1: none), and that page opened, once the journal's has closed: 0 when it cannot open
+extern "C" HL_EXPORT int kf4_menus_key_page(const void *sdl_event) {
+    return page_ready ? equipment_ui::key_page(sdl_event) : -1;
+}
+
+extern "C" HL_EXPORT int kf4_menus_open_page(int page) {
+    return page_ready && equipment_ui::open_page(page) ? 1 : 0;
+}
+
 extern "C" HL_EXPORT int hl_mod_init(const HlApi *api, HlMod *mod) {
     if (api->major != HL_API_MAJOR || api->size < sizeof(HlApi)) {
         return 0;

@@ -32,8 +32,10 @@ level (the next level and each next point with a bar), gold, condition and equip
   before. Its Back comes back here, on System.
 - Esc (Circle), Start or Triangle on the main menu closes it.
 
-The pages also open on their own keys (Equipment on E; Items, Magic and Arrange unbound until you bind them),
-closing with Esc.
+The pages also have their own keys (Main Menu, Equipment, Items, Magic and Arrange), unbound until you bind them in
+the player menu (F1, Mods). On any page, a page's key switches to that page (or closes the menus when you are on it),
+and the [Journal](../kf4-journal)'s key opens the Journal, its Back coming back to the page; on the Journal, these
+pages' keys work too. Esc closes.
 
 ## Equipment
 

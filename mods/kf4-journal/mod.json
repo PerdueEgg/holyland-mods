@@ -1,6 +1,6 @@
 {
   "name": "Journal",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "Claude",
   "description": "A Journal on its own key: a bestiary with each enemy's model, numbers and drops, learned as you meet and kill them; the people you have met and their words; and the lore pages you have read. Kept with each save.",
   "holyland": "0.4.0",

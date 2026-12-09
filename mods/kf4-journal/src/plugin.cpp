@@ -135,6 +135,12 @@ extern "C" HL_EXPORT int kf4_journal_open(void (*back)(void)) {
     return page_ready && journal_ui::open_from(back) ? 1 : 0;
 }
 
+// For the Modern Menus mod's pages: whether an input is the journal's key, as the player bound it (on the menus'
+// thread), so that it opens the journal from them too
+extern "C" HL_EXPORT int kf4_journal_key_is(const void *sdl_event) {
+    return journal_api != nullptr && journal_api->key_is(journal_mod, "open", sdl_event) ? 1 : 0;
+}
+
 extern "C" HL_EXPORT int hl_mod_init(const HlApi *api, HlMod *mod) {
     if (api->major != HL_API_MAJOR || api->size < sizeof(HlApi)) {
         return 0;

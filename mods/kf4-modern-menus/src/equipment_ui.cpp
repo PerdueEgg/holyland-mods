@@ -52,6 +52,7 @@ void equipment_use(int item);                     // an item to use once the pag
 void equipment_cast_spell(int spell);             // a spell to cast once the page has closed
 void equipment_toggle(int item);                  // the Arrange page's: an item shown in the other menus or not
 extern "C" int equipment_open_journal(void (*back)(void)); // the journal mod's page (journal_link.cpp)
+extern "C" int equipment_journal_key_is(const void *sdl_event); // the journal mod's key (journal_link.cpp)
 
 namespace {
 
@@ -1555,6 +1556,39 @@ bool is_open() {
     return page.open;
 }
 
+// (the journal mod, on the menus' thread, while its page is open: kf4_menus_* in plugin.cpp) the page a key of this
+// mod opens (-1: none), and the page opened on it, once the journal's has closed
+int key_page(const void *sdl_event) {
+    static const struct {
+        const char *key;
+        Tab tab;
+    } keys[] = {{"open", TAB_EQUIPMENT}, {"items", TAB_ITEMS}, {"magic", TAB_MAGIC}, {"arrange", TAB_ARRANGE},
+                {"menu", TAB_MENU}};
+    for (const auto &k : keys) {
+        if (equipment_api->key_is(equipment_mod, k.key, sdl_event)) {
+            return k.tab;
+        }
+    }
+    return -1;
+}
+
+bool open_page(int tab) {
+    if (page.document == nullptr || page.open || tab < 0 || tab >= TAB_COUNT || !equipment_in_play()) {
+        return false;
+    }
+    EqGear &gear = page.gear;
+    if (!equipment_gear_copy(&gear) || !gear.valid) {
+        return false;
+    }
+    page.tab = Tab(tab);
+    page.from_menu = tab == TAB_MENU;
+    set_open(true);
+    if (page.open) {
+        equipment_sound(EQ_SOUND_MOVE);
+    }
+    return page.open;
+}
+
 void apply() {
     Request r;
     {
@@ -1633,6 +1667,52 @@ void poll(bool menu_open) {
     }
 }
 
+// The Journal mod's page in this one's place (its key pressed on a page here), its Back coming back to this page
+void back_to_page() {
+    equipment_gear_copy(&page.gear);
+    set_open(true);
+}
+
+void open_journal_here() {
+    set_open(false);
+    if (equipment_open_journal(back_to_page)) {
+        equipment_sound(EQ_SOUND_CHOOSE);
+    } else {
+        set_open(true); // (no journal mod, or it cannot open now)
+        equipment_sound(EQ_SOUND_REFUSED);
+    }
+}
+
+// The mod's page keys, as the player bound them (keys or controller buttons), while a page is open: each shows its
+// page, or closes the menus when its page is the one showing; the Journal mod's key opens the Journal in this page's
+// place. true when the input was one of them.
+bool hotkey(const SDL_Event &e) {
+    static const struct {
+        const char *key;
+        Tab tab;
+    } keys[] = {{"open", TAB_EQUIPMENT}, {"items", TAB_ITEMS}, {"magic", TAB_MAGIC}, {"arrange", TAB_ARRANGE},
+                {"menu", TAB_MENU}};
+    for (const auto &k : keys) {
+        if (equipment_api->key_is(equipment_mod, k.key, &e)) {
+            if (page.tab == k.tab) {
+                equipment_sound(EQ_SOUND_BACK);
+                set_open(false);
+            } else {
+                if (k.tab == TAB_MENU) {
+                    page.from_menu = true; // (the pages' Back then comes back to it)
+                }
+                show_tab(k.tab);
+            }
+            return true;
+        }
+    }
+    if (equipment_journal_key_is(&e)) {
+        open_journal_here();
+        return true;
+    }
+    return false;
+}
+
 bool event(const SDL_Event &e, float pixels_per_unit) {
     if (!page.open) {
         return false;
@@ -1647,24 +1727,8 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
             if (!e.key.repeat) { // (the Items page's categories: Q and E, before E as the page's own key)
                 step_category(key == SDL_SCANCODE_Q ? -1 : 1);
             }
-        } else if (equipment_api->key_is(equipment_mod, "items", &e) || equipment_api->key_is(equipment_mod, "magic", &e) ||
-                   equipment_api->key_is(equipment_mod, "arrange", &e)) {
-            Tab asked = equipment_api->key_is(equipment_mod, "items", &e)   ? TAB_ITEMS
-                        : equipment_api->key_is(equipment_mod, "magic", &e) ? TAB_MAGIC
-                                                                             : TAB_ARRANGE;
-            if (!e.key.repeat) { // (a page's own key: shows it, or closes it when it is showing)
-                if (page.tab == asked) {
-                    equipment_sound(EQ_SOUND_BACK);
-                    set_open(false);
-                } else {
-                    show_tab(asked);
-                }
-            }
-        } else if (equipment_api->key_is(equipment_mod, "open", &e)) {
-            if (!e.key.repeat) {
-                equipment_sound(EQ_SOUND_BACK);
-                set_open(false);
-            }
+        } else if (hotkey(e)) {
+            // (a page's own key, or the Journal's)
         } else if (key == SDL_SCANCODE_ESCAPE || key == SDL_SCANCODE_BACKSPACE) {
             if (!e.key.repeat) {
                 back();
@@ -1694,6 +1758,9 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
         }
         return true;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        if (hotkey(e)) { // (a page's key the player bound to a controller button)
+            return true;
+        }
         switch (e.gbutton.button) {
         case SDL_GAMEPAD_BUTTON_EAST:
             back();

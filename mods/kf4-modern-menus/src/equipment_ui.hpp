@@ -17,4 +17,7 @@ bool event(const SDL_Event &e, float pixels_per_unit);
 void before_update(int width, int height);
 void after_update(int width, int height);
 bool is_open();
+// (the journal mod, on the menus' thread) the page a key of this mod opens (-1: none), and the page opened on it
+int key_page(const void *sdl_event);
+bool open_page(int tab);
 } // namespace equipment_ui
