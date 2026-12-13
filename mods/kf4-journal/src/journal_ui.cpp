@@ -97,14 +97,18 @@ private:
 };
 
 // Holyland's Arachnophobia puppy (puppy_picture.h, made from res/puppy.png), in place of a spider's model:
-// <jr-puppy/>, the picture whole in the element's box, standing on its foot and centred, coloured by its image-color
-// (the game's tint for that spider). Holyland's menu draws only its own pictures and textures a mod makes, so the
-// texture is made from the compiled-in pixels.
+// <jr-puppy/>, the picture whole in the element's box, standing on its foot and centred, in the game's tint for that
+// spider (set_tint: not the image-color property, which a plugin on Windows reads back as transparent). Holyland's
+// menu draws only its own pictures and textures a mod makes, so the texture is made from the compiled-in pixels.
 #include "puppy_picture.h"
 
 class PuppyElement final : public Rml::Element {
 public:
     explicit PuppyElement(const Rml::String &tag) : Rml::Element(tag) {}
+
+    void set_tint(Rml::Colourb tint) {
+        tint_ = tint;
+    }
 
 protected:
     void OnRender() override {
@@ -122,7 +126,7 @@ protected:
         }
         float scale = std::min(box.x / PUPPY_WIDTH, box.y / PUPPY_HEIGHT);
         Rml::Vector2f size(PUPPY_WIDTH * scale, PUPPY_HEIGHT * scale);
-        Rml::ColourbPremultiplied colour = computed.image_color().ToPremultiplied(computed.opacity());
+        Rml::ColourbPremultiplied colour = tint_.ToPremultiplied(computed.opacity());
         if (!geometry_ || size != size_ || colour != colour_) {
             size_ = size, colour_ = colour;
             Rml::Mesh mesh;
@@ -140,6 +144,7 @@ private:
     Rml::Geometry geometry_;
     Rml::Vector2f size_;
     Rml::ColourbPremultiplied colour_;
+    Rml::Colourb tint_{255, 255, 255, 255};
 };
 
 extern "C" {
@@ -689,16 +694,16 @@ void set_class(const char *id, const char *cls, bool on) {
 }
 
 // Holyland's Arachnophobia mode draws its puppy in a spider's place, tinted for each spider (game/arachnophobia.c):
-// the spider's tint as rgb(), or nullptr when `type` is not a spider's or the mode is off
-const char *puppy_tint(int type) {
+// true with the spider's tint when `type` is a spider's and the mode is on
+bool puppy_tint(int type, Rml::Colourb *tint) {
     if (!port_arachnophobia()) {
-        return nullptr;
+        return false;
     }
     switch (type) {
-    case 6: return "rgb(255,255,255)";   // the Spider
-    case 151: return "rgb(120,160,255)"; // the Blue Spider: a blue puppy
-    case 7: return "rgb(255,255,255)";   // the Giant Spider
-    default: return nullptr;
+    case 6: *tint = Rml::Colourb(255, 255, 255); return true;   // the Spider
+    case 151: *tint = Rml::Colourb(120, 160, 255); return true; // the Blue Spider: a blue puppy
+    case 7: *tint = Rml::Colourb(255, 255, 255); return true;   // the Giant Spider
+    default: return false;
     }
 }
 
@@ -1289,15 +1294,16 @@ void after_update(int width, int height) {
     view.yaw = journal.yaw + (tune ? tune->turn * degree : 0.0f);
     view.window_aspect = height > 0 ? float(width) / float(height) : 4.0f / 3.0f;
     // Arachnophobia: no spider's model; the box stays (the game darkens it) and the puppy stands in it
-    const char *tint = puppy_tint(view.type);
-    if (tint != nullptr) {
+    Rml::Colourb tint;
+    bool puppy_shown = puppy_tint(view.type, &tint);
+    if (puppy_shown) {
         view.type = -1;
     }
     if (Rml::Element *puppy = journal.document->GetElementById("j-puppy")) {
-        if (tint != nullptr) {
-            puppy->SetProperty("image-color", tint);
+        if (puppy_shown && puppy->GetTagName() == "jr-puppy") {
+            static_cast<PuppyElement *>(puppy)->set_tint(tint);
         }
-        puppy->SetClass("hidden", tint == nullptr);
+        puppy->SetClass("hidden", !puppy_shown);
     }
     view.window_shown = 0;
     Rml::Vector2f hole_at, hole_size; // (the shade's hole: none until the game darkens the box itself)
