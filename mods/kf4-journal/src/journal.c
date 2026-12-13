@@ -199,6 +199,64 @@ static int people_extras[50][4]; /* by page: the object's map and number, the li
 static int people_extras_read;  /* people_extras set (from a journal.json) */
 static float people_tints[50][3]; /* by page: "light": [red, green, blue], the studio's lights in that colour; 0 none */
 static char variant_key[64]; /* the variant in use ("retranslation"), empty: the entries' own names */
+static int toggles = -1;     /* the Retranslation's toggles in use (its toggles.json); -1 none */
+
+/* The Retranslation's toggles, as it wrote them at the start (<data folder>/mod-data/kf4-retranslation/toggles.json:
+   {"mask": n}, bits Translation 1, Character Names 2, Item and Spell Names 4, Enemies and Terms 8); -1 when it is off
+   or wrote none (an older version) */
+static int read_toggles(void) {
+    char path[1024];
+    const char *mine = journal_api->data_folder(journal_mod);
+    size_t n = strlen(mine);
+    FILE *file;
+    char text[256];
+    size_t got;
+    cJSON *root;
+    int mask = -1;
+
+    if (!journal_api->mod_active("kf4-retranslation")) {
+        return -1;
+    }
+    while (n > 0 && (mine[n - 1] == '/' || mine[n - 1] == '\\')) {
+        n--;
+    }
+    while (n > 0 && mine[n - 1] != '/' && mine[n - 1] != '\\') {
+        n--;
+    }
+    snprintf(path, sizeof(path), "%.*skf4-retranslation/toggles.json", (int)n, mine);
+    if ((file = fopen(path, "rb")) == NULL) {
+        return -1;
+    }
+    got = fread(text, 1, sizeof(text) - 1, file);
+    fclose(file);
+    text[got] = 0;
+    root = cJSON_Parse(text);
+    if (root != NULL && cJSON_IsNumber(cJSON_GetObjectItemCaseSensitive(root, "mask"))) {
+        mask = cJSON_GetObjectItemCaseSensitive(root, "mask")->valueint & 15;
+    }
+    cJSON_Delete(root);
+    return mask;
+}
+
+/* an entry's {"d": bits, "v": [{"name", "text"}, ...]} for the toggles in use */
+static const cJSON *by_toggles(const cJSON *value) {
+    const cJSON *d = cJSON_GetObjectItemCaseSensitive(value, "d");
+    const cJSON *v = cJSON_GetObjectItemCaseSensitive(value, "v");
+    int n = 0, i = 0, bit;
+
+    if (toggles < 0 || !cJSON_IsNumber(d) || !cJSON_IsArray(v)) {
+        return NULL;
+    }
+    for (bit = 1; bit <= 8; bit <<= 1) {
+        if (d->valueint & bit) {
+            if (toggles & bit) {
+                n |= 1 << i;
+            }
+            i++;
+        }
+    }
+    return cJSON_GetArrayItem(v, n);
+}
 
 static void copy_text(char *out, size_t size, const cJSON *item) {
     const char *text = cJSON_IsString(item) ? item->valuestring : "";
@@ -230,7 +288,11 @@ static void read_entries(const char *path) {
     free(data);
     /* "variants": {"retranslation": "kf4-retranslation"}: an entry's "retranslation" names and text are used when
        that mod is on (the retranslation's names for the creatures and the world) */
-    {
+    toggles = read_toggles();
+    if (toggles >= 0) {
+        fprintf(stderr, "[journal] the Retranslation's toggles: %d (character names %s, enemies and terms %s)\n",
+                toggles, toggles & 2 ? "on" : "off", toggles & 8 ? "on" : "off");
+    } else {
         const cJSON *variants = cJSON_GetObjectItemCaseSensitive(root, "variants");
         const cJSON *variant;
 
@@ -260,7 +322,8 @@ static void read_entries(const char *path) {
         entry->type = type->valueint;
         {
             const cJSON *variant = variant_key[0] ? cJSON_GetObjectItemCaseSensitive(item, variant_key) : NULL;
-            const cJSON *source = cJSON_IsObject(variant) ? variant : item;
+            const cJSON *chosen = by_toggles(cJSON_GetObjectItemCaseSensitive(item, "toggles"));
+            const cJSON *source = cJSON_IsObject(chosen) ? chosen : cJSON_IsObject(variant) ? variant : item;
             const cJSON *name = cJSON_GetObjectItemCaseSensitive(source, "name");
             const cJSON *text = cJSON_GetObjectItemCaseSensitive(source, "text");
 

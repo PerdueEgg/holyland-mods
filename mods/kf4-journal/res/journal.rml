@@ -25,7 +25,7 @@
 					<jr-panel class="j-ring" hole="22"/>
 					<div class="ice ice-top"></div><div class="ice ice-bottom"></div>
 					<div class="ice ice-left"></div><div class="ice ice-right"></div>
-					<div id="j-model"></div>
+					<div id="j-model"><jr-puppy id="j-puppy" class="hidden"/></div>
 				</div>
 				<div id="j-text"></div>
 			</div>

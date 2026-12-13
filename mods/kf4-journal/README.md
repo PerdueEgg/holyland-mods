@@ -15,7 +15,8 @@ you have heard (the Recollection). The completion is at the foot.
   An enemy shows as "???" until one of you lands a blow on the other; then its name and model. Kill one to learn the
   rest: its description, life, experience, gold, offense, defense and kill count. Each drop shows once it has
   dropped. **Offense** lists the damage types the enemy attacks with and the most it deals of each, over all its
-  attacks and spells, before your defense takes its share.
+  attacks and spells, before your defense takes its share. With Holyland's **Arachnophobia** mode on (F1,
+  Graphics), the spiders' entries show Holyland's puppy in place of the spider, as the game does.
 - **Recollection**: the people you have met, with their models, descriptions and the words you have heard.
 - **Chronicle**: the lore pages, one entry a subject, each part filled in as you read it.
 
@@ -37,9 +38,11 @@ It needs Holyland v0.4.0 or newer.
 
 ## What is in it
 
-- `mod.json`: its name, version, setting (Show Everything), key (B) and plugin.
+- `mod.json`: its name, version, settings (Show Everything, Model Tuning Keys), key (B) and plugin.
 - `bin/windows-x64/journal.dll`, `bin/linux-x64/journal.so`: the plugin (in the release zip; built from `src/`).
-- `res/`: the page (`journal.rml`, `journal.rcss`).
+- `res/`: the page (`journal.rml`, `journal.rcss`), and `puppy.png`, Holyland's Arachnophobia picture
+  (`game/arachnophobia_puppy.png`), which `tools/make_puppy.py` turns into `src/puppy_picture.h` (Holyland's menu
+  draws only pictures a mod makes in code, so it is compiled in).
 - `src/`: the plugin's source (C and C++; built with Holyland, see below).
 - `journal.json`: the bestiary's list, names and descriptions (built from the workbook; see below).
 - `journal_tuning.json`: how each model is framed in the window: size, position, tilt, facing and animation.
@@ -49,6 +52,20 @@ It needs Holyland v0.4.0 or newer.
 - `build_journal.py`: builds `journal.json` from the workbook.
 - `journal_offense.json`: the most each enemy deals of each damage type (the Bestiary's Offense).
 - `build_offense.py`: builds `journal_offense.json` from the game's `param/chr.prm` and `param/magic.prm`.
+
+## Tuning the models
+
+How each model sits in its box (size, place, tilt, facing, animation) is `journal_tuning.json`. To change it in the
+game, turn on **Model Tuning Keys** (F1, Mods, under Journal), open the Journal and press **T** on an entry: the
+words under the model show its tuning, and
+
+- **J L** move it across, **I K** up and down, **- =** size it, **Y H** tilt it (as if looking down on it),
+- **[ ]** step through its animations, **G** keeps the facing seen now (no turning; G again to turn it),
+- **Delete** puts it back to the defaults; hold **Shift** for small steps. **T** again ends tuning.
+
+Each change is saved as you go to `tuning.json` in the mod's data folder (`<data folder>/mod-data/kf4-journal/`),
+read over `journal_tuning.json` while the setting is on. It holds every model's tuning, so when you are done, copy it
+over this folder's `journal_tuning.json`; with the setting off the Journal uses `journal_tuning.json` alone.
 
 ## Changing the entries
 

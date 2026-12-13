@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Builds text.json for Holyland's mod loader from the KF4 re-translation workbook.
+"""Builds text_toggles.json, the text the mod's plugin gives the game, from the KF4 re-translation workbook.
 
-    python build_text.py [--proposed] [WORKBOOK.ods]
+    python build_text.py [--proposed] [--text-json] [WORKBOOK.ods]
 
 With no argument it reads the .ods workbook in this folder (KF4_retranslation.ods first). It takes the
 Mod EN column of the Messages sheet (by Id) and of the Names sheet (items by Record; spells by Record),
 wraps each message at its Wrap at width the way the game needs (the game breaks lines only where the text
-says, except in the menus that word-wrap item and spell descriptions themselves), and writes text.json next
-to this script. Rows with an empty Mod EN keep the game's own text. With --proposed, a message's Proposed text
+says, except in the menus that word-wrap item and spell descriptions themselves), and writes text_toggles.json
+next to this script: every message and name the four toggles (Translation, Character Names, Item and Spell
+Names, Enemies and Terms) change, for each mix of them, with the US Fixed column as the text when all are off.
+With --text-json it also writes text.json, the old single version with everything on, for Holyland's own text
+loader (only for trying it without the plugin: the plugin renames a text.json it finds to text.json.old). Rows with an empty Mod EN keep the game's own text. With --proposed, a message's Proposed text
 (the Messages sheet's column of suggested rewrites, if it has one) is used in place of its Mod EN, to try the
 suggestions in the game before taking them into Mod EN.
 
@@ -112,10 +115,116 @@ def number(text):
         return None
 
 
+def by_mask(values):
+    """A text for each of the 16 mixes of toggles -> the toggles it depends on ("d", bits) and its text for each mix
+    of those ("v", in order of the mixes' numbers; null keeps the game's own); a plain string when it never changes"""
+    d = 0
+    for bit in (1, 2, 4, 8):
+        if any(values[m] != values[m ^ bit] for m in range(16)):
+            d |= bit
+    if d == 0:
+        return values[0]
+    bits = [b for b in (1, 2, 4, 8) if d & b]
+    v = []
+    for n in range(1 << len(bits)):
+        m = sum(b for i, b in enumerate(bits) if n >> i & 1)
+        v.append(values[m])
+    return {"d": d, "v": v}
+
+
+def build_toggles(sheets, problems):
+    """text_toggles.json: every message and name the toggles change, for each mix of toggles (toggles.py)"""
+    import toggles as tg
+
+    rows = sheets["Names"]
+    c_kind, c_rec, c_us, c_fix, c_en = columns(rows, "Kind", "Record", "Current US", "US Fixed", "Mod EN")
+    named, items, spells = [], {}, {}
+    for row in rows[1:]:
+        kind, record = get(row, c_kind), number(get(row, c_rec))
+        if record is None or not (kind == "Item" or kind in SPELL_KINDS):
+            continue
+        us_game = get(row, c_us).strip()
+        us = plain(get(row, c_fix).strip()) or us_game
+        en = plain(get(row, c_en).strip())
+        toggle = tg.NAME_TOGGLE.get((kind, str(record)), "items")
+        if kind == "Item" or kind == "Spell":
+            if not re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", us):
+                named.append((en, toggle, us, en))
+        bit = tg.TOGGLE_BITS[toggle]
+        values = []
+        for mask in range(16):
+            text = en if (mask & bit and en) else us
+            values.append(None if text == us_game else text)
+        table = items if kind == "Item" else spells
+        value = by_mask(values)
+        if value is not None:
+            table[str(record)] = value
+
+    tagger = tg.Tagger(named)
+    rows = sheets["Messages"]
+    c_id, c_cat, c_jp, c_us, c_fix, c_en, c_wrap = columns(
+        rows, "Id", "Category", "Japanese", "Current US", "US Fixed", "Mod EN", "Wrap at")
+    messages = {}
+    for row in rows[1:]:
+        ident = number(get(row, c_id))
+        if ident is None:
+            continue
+        key = "M%d" % ident
+        us_game = get(row, c_us).replace("\r", "")
+        us = get(row, c_fix).replace("\r", "") or us_game
+        en = get(row, c_en).replace("\r", "")
+        if not en.strip():
+            en = ""
+        m = re.match(r"\s*(\d+)", get(row, c_wrap))
+        width = int(m.group(1)) if m else None
+        m = re.search(r"\((\d+) lines?", get(row, c_wrap))
+        room = int(m.group(1)) if m else None
+        chronicle = get(row, c_cat) == "Chronicle page"
+        jp = get(row, c_jp)
+        tu, te = tagger.tag(key, us, "us", jp), tagger.tag(key, en, "en", jp)
+        values = []
+        for mask in range(16):
+            if mask & tg.TRANSLATION and en:
+                text = plain(tagger.fill(te, mask))
+                if width:
+                    text = wrap(text, width)
+            else:
+                text = tagger.fill(tu, mask)
+                if text == us_game:
+                    values.append(None)
+                    continue
+                text = plain(text)
+                if width:
+                    text = tg.reflow(text, width, chronicle)
+            for line in text.split("\n"):
+                if width and len(line) > width:
+                    problems.append("%s (toggles %s): a word longer than %d characters" % (key, mask_name(mask), width))
+                    break
+            if room and len(text.split("\n")) > room:
+                problems.append("%s (toggles %s): %d lines, where there is room for %d" % (
+                    key, mask_name(mask), len(text.split("\n")), room))
+            values.append(text)
+        value = by_mask(values)
+        if value is not None:
+            messages[str(ident)] = value
+    for key, side, word, cands, why in tagger.notes:
+        problems.append("%s: the %s word %r could be %s (%s); taken as %s" % (
+            key, "US" if side == "us" else "Mod EN", word, " or ".join(cands), why, cands[0]))
+    return {"toggles": ["translation", "characters", "items", "terms"], "messages": messages, "items": items,
+            "spells": spells}
+
+
+def mask_name(mask):
+    names = ["translation", "characters", "items", "terms"]
+    on = [n for i, n in enumerate(names) if mask >> i & 1]
+    return "+".join(on) if on else "all off"
+
+
 def main():
     args = sys.argv[1:]
     proposed = "--proposed" in args
-    args = [a for a in args if a != "--proposed"]
+    text_json = "--text-json" in args
+    args = [a for a in args if a not in ("--proposed", "--text-json")]
     if args:
         workbook = args[0]
     else:
@@ -174,13 +283,22 @@ def main():
             problems.append("%s %d: %r is over %d characters and will be cut" % (kind, record, text, most))
         table[str(record)] = text
 
-    out = os.path.join(HERE, "text.json")
+    toggles = build_toggles(sheets, problems)
+
+    if text_json:
+        out = os.path.join(HERE, "text.json")
+        with open(out, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"messages": messages, "items": items, "spells": spells}, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        print("%s: %d messages, %d item names, %d spell names (everything on)" % (
+            out, len(messages), len(items), len(spells)))
+    print("from %s%s" % (os.path.basename(workbook), " (with the Proposed column)" if proposed else ""))
+    out = os.path.join(HERE, "text_toggles.json")
     with open(out, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"messages": messages, "items": items, "spells": spells}, f, ensure_ascii=False, indent=1)
+        json.dump(toggles, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
-    print("%s: %d messages, %d item names, %d spell names, from %s%s" % (
-        out, len(messages), len(items), len(spells), os.path.basename(workbook),
-        " (with the Proposed column)" if proposed else ""))
+    print("%s: %d messages, %d item names, %d spell names that the toggles change" % (
+        out, len(toggles["messages"]), len(toggles["items"]), len(toggles["spells"])))
     for p in problems:
         print("  note: " + p)
 

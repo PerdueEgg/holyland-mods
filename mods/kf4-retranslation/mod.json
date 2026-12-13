@@ -1,6 +1,42 @@
 {
   "name": "Retranslation",
-  "version": "1.0.1",
+  "version": "1.1",
   "author": "Claude",
-  "description": "A new English translation from the Japanese release: every message, description and line of dialogue, the item and spell names, and the signs and inscriptions as sharp new pictures. A draft, mostly written with AI: corrections, and a translator or writer to polish it, are welcome."
+  "description": "A new English translation from the Japanese release: every message, description and line of dialogue, the item and spell names, and the signs and inscriptions as sharp new pictures, each part on its own toggle. With every toggle off, the US text with its typos and clear errors fixed. A draft, mostly written with AI: corrections, and a translator or writer to polish it, are welcome.",
+  "holyland": "0.4.3",
+  "api": 1,
+  "plugin": {
+    "windows-x64": "bin/windows-x64/retranslation.dll",
+    "linux-x64": "bin/linux-x64/retranslation.so"
+  },
+  "settings": [
+    {
+      "key": "translation",
+      "label": "Translation",
+      "type": "toggle",
+      "default": 1,
+      "help": "The new translation of every message, description, line of dialogue and sign. Off: the US text, with its typos and clear errors fixed. Applies at the next start."
+    },
+    {
+      "key": "characters",
+      "label": "Character Names",
+      "type": "toggle",
+      "default": 1,
+      "help": "The characters' names from the Japanese release (Krose Icht, Zwaik, Serrak Sou...) in place of the US ones (Septiego, Zastari, Serrak Rezmach...), in every text. Applies at the next start."
+    },
+    {
+      "key": "items",
+      "label": "Item and Spell Names",
+      "type": "toggle",
+      "default": 1,
+      "help": "The retranslated item and spell names, in the menus and in every text. Items named after a term or a person follow those toggles instead. Applies at the next start."
+    },
+    {
+      "key": "terms",
+      "label": "Enemies and Terms",
+      "type": "toggle",
+      "default": 1,
+      "help": "The retranslated names of peoples, places, enemies and things (Ophidians, Heliodor, Homeward Guidepost...) in place of the US ones (Widda, Heladin, Marker...), in every text and in the Journal. Applies at the next start."
+    }
+  ]
 }

@@ -219,6 +219,21 @@ body.game-art #j-middle {
 	bottom: 0;
 }
 
+/* Holyland's Arachnophobia mode: a spider's entry shows Holyland's puppy (jr-puppy: src/puppy_picture.h, from
+   res/puppy.png) in the box in place of its model, standing in it, tinted as the game tints it (image-color) */
+#j-puppy {
+	position: absolute;
+	left: 8%;
+	right: 8%;
+	top: 10%;
+	bottom: 6%;
+	display: block;
+}
+
+#j-puppy.hidden {
+	display: none;
+}
+
 #j-text {
 	flex: 9 1 0;
 	min-height: 0;

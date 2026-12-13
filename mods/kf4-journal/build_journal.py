@@ -93,6 +93,11 @@ def number(text):
 TERM = re.compile(r"(?:\b(A|a|An|an) )?\{(\w+)\}")
 VARIANT = "retranslation"     # the second set of names, used when its mod is on
 VARIANT_MOD = "kf4-retranslation"
+# The Retranslation's toggles (its toggles.py): an entry's name and description for each mix of Character Names (2) and
+# Enemies and Terms (8). The names are enemies' (terms); in a description each {Term} follows its toggle: these are
+# people, the rest terms.
+CHARACTERS, TERMS = 2, 8
+CHARACTER_TERMS = {"Serrak", "Myu"}
 
 
 def map_model(cell, problems, ident):
@@ -127,12 +132,29 @@ def fill(text, terms, which, problems, ident):
         if term not in terms:
             problems.append("type %d: no term {%s} in the Terms sheet" % (ident, term))
             return m.group(0)
-        word = terms[term][which]
+        word = terms[term][which(term) if callable(which) else which]
         if article:  # "a" or "an" as the word put in wants ("an Ophidian", "a Widda")
             article = article[0] + ("n" if word[:1].lower() in "aeiou" else "")
             return article + " " + word
         return word
     return TERM.sub(one, text)
+
+
+def by_toggles(name, name_rt, text, terms, problems, kind):
+    """{"d": the toggles the entry depends on, "v": [{"name", "text"} for each mix of them]} (the Retranslation's
+    text_toggles.json form); the Journal picks by the toggles the Retranslation has on"""
+    values = []
+    for mask in range(16):
+        def which(term, mask=mask):
+            return 1 if mask & (CHARACTERS if term in CHARACTER_TERMS else TERMS) else 0
+        values.append({"name": name_rt if mask & TERMS else name,
+                       "text": fill(text, terms, which, problems if mask == 0 else [], kind)})
+    d = 0
+    for bit in (1, 2, 4, 8):
+        if any(values[m] != values[m ^ bit] for m in range(16)):
+            d |= bit
+    bits = [b for b in (1, 2, 4, 8) if d & b]
+    return {"d": d, "v": [values[sum(b for i, b in enumerate(bits) if n >> i & 1)] for n in range(1 << len(bits))]}
 
 
 def main():
@@ -183,6 +205,7 @@ def main():
                 "name": get(row, c_name_rt).strip() or name,
                 "text": fill(text.strip(), terms, 1, problems, kind),
             },
+            "toggles": by_toggles(name, get(row, c_name_rt).strip() or name, text.strip(), terms, problems, kind),
         }))
     entries.sort(key=lambda e: (e[0], e[1]))
     # the People sheet: its pages in Order (the People tab's order)

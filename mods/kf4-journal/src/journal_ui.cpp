@@ -14,6 +14,8 @@
 #include <SDL3/SDL.h>
 
 #include <RmlUi/Core.h>
+#include <RmlUi/Core/CallbackTexture.h>
+#include <RmlUi/Core/MeshUtilities.h>
 
 #include <algorithm>
 #include <atomic>
@@ -94,9 +96,56 @@ private:
     Rml::Vector2f size_, hole_at_, hole_size_;
 };
 
+// Holyland's Arachnophobia puppy (puppy_picture.h, made from res/puppy.png), in place of a spider's model:
+// <jr-puppy/>, the picture whole in the element's box, standing on its foot and centred, coloured by its image-color
+// (the game's tint for that spider). Holyland's menu draws only its own pictures and textures a mod makes, so the
+// texture is made from the compiled-in pixels.
+#include "puppy_picture.h"
+
+class PuppyElement final : public Rml::Element {
+public:
+    explicit PuppyElement(const Rml::String &tag) : Rml::Element(tag) {}
+
+protected:
+    void OnRender() override {
+        Rml::RenderManager *render = GetRenderManager();
+        const Rml::ComputedValues &computed = GetComputedValues();
+        Rml::Vector2f box = GetBox().GetSize(Rml::BoxArea::Content);
+        if (render == nullptr || box.x <= 1 || box.y <= 1 || computed.opacity() <= 0.0f) {
+            return;
+        }
+        if (!texture_) {
+            texture_ = render->MakeCallbackTexture([](const Rml::CallbackTextureInterface &maker) {
+                return maker.GenerateTexture(Rml::Span<const Rml::byte>(puppy_rgba, sizeof(puppy_rgba)),
+                                             Rml::Vector2i(PUPPY_WIDTH, PUPPY_HEIGHT));
+            });
+        }
+        float scale = std::min(box.x / PUPPY_WIDTH, box.y / PUPPY_HEIGHT);
+        Rml::Vector2f size(PUPPY_WIDTH * scale, PUPPY_HEIGHT * scale);
+        Rml::ColourbPremultiplied colour = computed.image_color().ToPremultiplied(computed.opacity());
+        if (!geometry_ || size != size_ || colour != colour_) {
+            size_ = size, colour_ = colour;
+            Rml::Mesh mesh;
+            Rml::MeshUtilities::GenerateQuad(mesh, Rml::Vector2f(0, 0), size, colour, Rml::Vector2f(0, 0),
+                                             Rml::Vector2f(1, 1));
+            geometry_ = render->MakeGeometry(std::move(mesh));
+        }
+        Rml::Vector2f at = GetAbsoluteOffset(Rml::BoxArea::Content) +
+                           Rml::Vector2f((box.x - size.x) * 0.5f, box.y - size.y);
+        geometry_.Render(at, texture_);
+    }
+
+private:
+    Rml::CallbackTexture texture_;
+    Rml::Geometry geometry_;
+    Rml::Vector2f size_;
+    Rml::ColourbPremultiplied colour_;
+};
+
 extern "C" {
 #include "journal.h"
 #include "port/platform.h"
+int port_arachnophobia(void); // (port/host.h) Holyland's Arachnophobia mode is on
 }
 #include "prompt_glyphs.hpp"
 
@@ -639,6 +688,20 @@ void set_class(const char *id, const char *cls, bool on) {
     }
 }
 
+// Holyland's Arachnophobia mode draws its puppy in a spider's place, tinted for each spider (game/arachnophobia.c):
+// the spider's tint as rgb(), or nullptr when `type` is not a spider's or the mode is off
+const char *puppy_tint(int type) {
+    if (!port_arachnophobia()) {
+        return nullptr;
+    }
+    switch (type) {
+    case 6: return "rgb(255,255,255)";   // the Spider
+    case 151: return "rgb(120,160,255)"; // the Blue Spider: a blue puppy
+    case 7: return "rgb(255,255,255)";   // the Giant Spider
+    default: return nullptr;
+    }
+}
+
 // The chr.prm type whose model the focused entry shows, -1: none
 int shown_type() {
     const Row *row = focused_row();
@@ -929,6 +992,8 @@ bool init(Rml::Context *context) {
     rml.replace(at, link.size(), "<style>\n" + rcss + "\n</style>");
     static Rml::ElementInstancerGeneric<panel::PanelElement> panel_instancer;
     static Rml::ElementInstancerGeneric<ShadeElement> shade_instancer;
+    static Rml::ElementInstancerGeneric<PuppyElement> puppy_instancer;
+    Rml::Factory::RegisterElementInstancer("jr-puppy", &puppy_instancer);
     Rml::Factory::RegisterElementInstancer("jr-shade", &shade_instancer);
     Rml::Factory::RegisterElementInstancer("jr-panel", &panel_instancer); // (the framed boxes' dark panels)
     journal.document = context->LoadDocumentFromMemory(rml, "journal.rml");
@@ -1223,6 +1288,17 @@ void after_update(int width, int height) {
     view.motion = tune ? tune->motion : -1;
     view.yaw = journal.yaw + (tune ? tune->turn * degree : 0.0f);
     view.window_aspect = height > 0 ? float(width) / float(height) : 4.0f / 3.0f;
+    // Arachnophobia: no spider's model; the box stays (the game darkens it) and the puppy stands in it
+    const char *tint = puppy_tint(view.type);
+    if (tint != nullptr) {
+        view.type = -1;
+    }
+    if (Rml::Element *puppy = journal.document->GetElementById("j-puppy")) {
+        if (tint != nullptr) {
+            puppy->SetProperty("image-color", tint);
+        }
+        puppy->SetClass("hidden", tint == nullptr);
+    }
     view.window_shown = 0;
     Rml::Vector2f hole_at, hole_size; // (the shade's hole: none until the game darkens the box itself)
     if (Rml::Element *window = journal.document->GetElementById("j-model")) {
