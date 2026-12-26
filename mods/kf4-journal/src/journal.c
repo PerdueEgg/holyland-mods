@@ -1,7 +1,9 @@
 /* The journal's record and data (journal.h): what the page wants drawn, and the bestiary's record kept per save:
    live.txt in the mod's data folder (<data folder>/mod-data/kf4-journal) is the playthrough's, and each save gets a
    copy (save<N>.txt for the game's save N, quick_<file>.txt for a quick save: the save's HlSave key), brought back
-   when that save is loaded. A save made without one brings back an empty record, as does a new game.
+   when that save is loaded. A save made without one brings back an empty record, as does a new game. A quick save
+   usually loads as an exact state, which the mods are not told of: a copy of the record in the game's memory comes
+   back with it (state_copy.h).
 
    The file: one line a type seen, "type seen killed" ("27 1 4"). */
 #include <stdio.h>
@@ -15,6 +17,8 @@
 
 #include "cJSON.h"
 #include "journal.h"
+#include "port/platform.h"
+#include "state_copy.h"
 
 PortJournalView port_journal_view = {0, -1, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 4.0f / 3.0f, 1.0f};
 PortBestiary port_bestiary;
@@ -105,8 +109,45 @@ static void flush_live(void) {
     }
 }
 
-void port_journal_seen(int type) {
+/* Before the record is changed, kept or emptied: when an exact state was loaded, it is as it was in it */
+static int state_loaded(void) {
+    char key[64], file[80];
+    int loaded;
+
     start();
+    loaded = state_copy_loaded(&port_bestiary);
+    if (loaded == 0) {
+        return 0;
+    }
+    at_title = 0; /* (loaded from the title: not a new game) */
+    loaded_since_title = 1;
+    if (loaded > 0) {
+        journal_log("journal: the bestiary of the quick save's exact state brought back");
+    } else if (state_copy_key(journal_api, journal_mod, port_vblank_count(), key, sizeof(key))) {
+        PortBestiary now = port_bestiary;
+
+        snprintf(file, sizeof(file), "%s.txt", key); /* (a state from before the copy) */
+        if (read_record(file)) {
+            journal_log("journal: the bestiary of %s brought back", key);
+        } else {
+            port_bestiary = now;
+        }
+        state_copy_keep(&port_bestiary);
+    }
+    dirty = 0;
+    write_record("live.txt");
+    return 1;
+}
+
+/* (hl_mod_init, after the models' memory) */
+void port_journal_install(void) {
+    if (!state_copy_install(journal_api, journal_mod, 0x5251424Au /* "JBQR" */, &port_bestiary, sizeof(port_bestiary))) {
+        journal_log("no room in game RAM: the bestiary does not follow a quick save's exact state");
+    }
+}
+
+void port_journal_seen(int type) {
+    state_loaded();
     if (type >= 0 && type < JOURNAL_TYPES && !port_bestiary.seen[type]) {
         port_bestiary.seen[type] = 1;
         journal_log("journal: type %d seen", type);
@@ -115,7 +156,7 @@ void port_journal_seen(int type) {
 }
 
 void port_journal_killed(int type) {
-    start();
+    state_loaded();
     if (type >= 0 && type < JOURNAL_TYPES) {
         port_bestiary.seen[type] = 1;
         if (port_bestiary.killed[type] < 65535) {
@@ -127,7 +168,7 @@ void port_journal_killed(int type) {
 }
 
 void port_journal_dropped(int type, int which) {
-    start();
+    state_loaded();
     if (type >= 0 && type < JOURNAL_TYPES && which >= 0 && which < 2 && !(port_bestiary.dropped[type] & (1 << which))) {
         port_bestiary.dropped[type] |= (unsigned char)(1 << which);
         journal_log("journal: type %d dropped its item %d", type, which + 1);
@@ -155,12 +196,13 @@ void port_journal_save(const char *key, int writing) {
 
     snprintf(file, sizeof(file), "%s.txt", key);
     if (writing) {
-        start();
+        state_loaded();
         flush_live();
         write_record(file);
     } else {
         bring_back(file, key);
     }
+    state_copy_keep(&port_bestiary);
 }
 
 /* (HL_EVENT_TITLE) the next game may be a new one */
@@ -175,7 +217,7 @@ void port_journal_title(void) {
 
 /* (journal_model.c, each frame of play) a game began from the title without a load: a new game, an empty record */
 void port_journal_new_game(void) {
-    int fresh = at_title && !loaded_since_title;
+    int fresh = !state_loaded() && at_title && !loaded_since_title;
 
     at_title = 0;
     loaded_since_title = 1;
@@ -189,6 +231,7 @@ void port_journal_new_game(void) {
         journal_log("journal: a new game, the bestiary empty");
     }
     flush_live();
+    state_copy_keep(&port_bestiary);
 }
 
 /* ---- The bestiary's entries ---------------------------------------------------------------------------- */

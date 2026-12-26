@@ -152,6 +152,7 @@ extern "C" HL_EXPORT int hl_mod_init(const HlApi *api, HlMod *mod) {
     if (!JournalModel_Alloc()) {
         journal_log("no room in game RAM for the models: the journal shows no models");
     }
+    port_journal_install();
     if (!journal_hooks_install()) {
         journal_log("some of the game's functions could not be hooked: kills, drops or sightings may be missed");
     }

@@ -59,6 +59,7 @@ void port_journal_dropped(int type, int which);
 void port_journal_save(const char *key, int writing);
 /* (journal_model.c, each frame of play) a new game began: the record is emptied */
 void port_journal_new_game(void);
+void port_journal_install(void); /* (hl_mod_init) the copy of the record that save states hold (state_copy.h) */
 /* (HL_EVENT_TITLE) the title was reached: the next game may be a new one */
 void port_journal_title(void);
 

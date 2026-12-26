@@ -17,7 +17,8 @@
 
    Kept per save as the journal keeps its record: a file named by the save's key in the mod's data folder, written
    when the game saves and read when it loads; a new game starts from nothing. A save made before the mod was on has
-   no file: its records start from nothing too.
+   no file: its records start from nothing too. A quick save usually loads as an exact state, which the mods are not
+   told of: a copy of the records in the game's memory comes back with it (state_copy.h).
 
    Game code: built with the game's headers and flags (holyland_mod.cmake). */
 #include <stdio.h>
@@ -30,6 +31,7 @@
 #include "player/player.h"
 #include "port/platform.h"
 #include "equipment.h"
+#include "state_copy.h"
 
 extern GameStatus game_status;
 extern PlayerState player_state;
@@ -44,6 +46,27 @@ static unsigned long long last_vblank; /* the vblank of the last frame counted *
 static float last_position[3];
 static int have_position;
 
+static int read_file(const char *key);
+
+/* Before the records are changed, kept or cleared: when an exact state was loaded, they are as they were in it */
+static int state_loaded(void) {
+    int loaded = state_copy_loaded(&records);
+    char key[64];
+
+    if (loaded == 0) {
+        return 0;
+    }
+    have_position = 0;
+    last_vblank = 0;
+    if (loaded > 0) {
+        equipment_log("the records of the quick save's exact state brought back");
+    } else if (state_copy_key(equipment_api, equipment_mod, port_vblank_count(), key, sizeof key) && read_file(key)) {
+        equipment_log("the records of %s brought back", key); /* (a state from before the copy) */
+        state_copy_keep(&records);
+    }
+    return 1;
+}
+
 static void (*hit_player)(Unk1B1470Request *, Unk1B1470Extra *);
 static void (*hit_entity)(Unk1B1470Request *, Unk1B1470Extra *, Entity *, f32);
 static void (*on_death)(Entity *);
@@ -57,6 +80,7 @@ static int in_pool(Entity *entity) {
 static void records_hit_player(Unk1B1470Request *request, Unk1B1470Extra *extra) {
     s32 before = player_state.hp_now;
 
+    state_loaded();
     hit_player(request, extra);
     if (player_state.hp_now < before) {
         records.hits_taken++;
@@ -68,6 +92,7 @@ static void records_hit_entity(Unk1B1470Request *request, Unk1B1470Extra *extra,
     int mine = IS_PLAYER(request->owner) && entity != NULL && in_pool(entity);
     int before = mine ? entity->hit_points : 0;
 
+    state_loaded();
     hit_entity(request, extra, entity, scale);
     if (mine && entity->hit_points < before) {
         records.hits_dealt++;
@@ -76,6 +101,7 @@ static void records_hit_entity(Unk1B1470Request *request, Unk1B1470Extra *extra,
 }
 
 static void records_on_death(Entity *entity) {
+    state_loaded();
     if ((s32)(entity->flags >> 38) & 3) { /* (as the experience is given: the player's kill) */
         records.kills++;
     }
@@ -83,6 +109,7 @@ static void records_on_death(Entity *entity) {
 }
 
 static void records_use_item(void) {
+    state_loaded();
     if (game_status.bit6 && item_counts[game_status.item_to_use] != 0) {
         records.items_used++;
     }
@@ -94,6 +121,7 @@ static int records_cast_magic(int magic) {
                              (player_state.shortcut_type == 2 && magic == player_state.shortcut));
     int cast = cast_magic(magic);
 
+    state_loaded();
     if (cast && own) {
         records.spells_cast++;
     }
@@ -103,6 +131,9 @@ static int records_cast_magic(int magic) {
 int equipment_records_install(void) {
     int ok = 1;
 
+    if (!state_copy_install(equipment_api, equipment_mod, 0x52514D4Du /* "MMQR" */, &records, sizeof records)) {
+        equipment_log("no room in game RAM: the records do not follow a quick save's exact state");
+    }
     ok &= equipment_api->hook(equipment_mod, "Attack_HitPlayer", (void *)records_hit_player, (void **)&hit_player);
     ok &= equipment_api->hook(equipment_mod, "Attack_HitEntity", (void *)records_hit_entity, (void **)&hit_entity);
     ok &= equipment_api->hook(equipment_mod, "EntityEvent_OnDeath", (void *)records_on_death, (void **)&on_death);
@@ -143,6 +174,7 @@ static void spells_and_items(void) {
 
 /* Each game frame: the time in play and the ground covered, the spells cast and the items used */
 void equipment_records_frame(void) {
+    state_loaded();
     spells_and_items();
     unsigned long long now = port_vblank_count();
     int playing = game_status.player_control != 0 && !game_status.paused && !game_status.bit9 &&
@@ -168,6 +200,7 @@ void equipment_records_frame(void) {
     } else {
         have_position = 0;
     }
+    state_copy_keep(&records);
 }
 
 void equipment_records_read(EqRecords *out) {
@@ -180,17 +213,26 @@ static void path_of(const char *key, char *out, int size) {
     snprintf(out, size, "%s/%s.txt", equipment_api->data_folder(equipment_mod), key);
 }
 
-void equipment_records_new_game(void) {
+static void clear(void) {
     memset(&records, 0, sizeof records);
     have_position = 0;
+}
+
+void equipment_records_new_game(void) {
+    if (state_loaded()) {
+        return; /* (an exact state loaded from the title: not a new game) */
+    }
+    clear();
+    state_copy_keep(&records);
 }
 
 void equipment_records_save(const char *key, int writing) {
     char path[1024];
     FILE *f;
 
-    path_of(key, path, sizeof path);
     if (writing) {
+        state_loaded();
+        path_of(key, path, sizeof path);
         f = fopen(path, "w");
         if (f == NULL) {
             equipment_log("the records could not be written to %s", path);
@@ -201,13 +243,23 @@ void equipment_records_save(const char *key, int writing) {
                 records.play_vblanks, records.distance, records.kills, records.hits_dealt, records.damage_dealt,
                 records.hits_taken, records.damage_taken, records.spells_cast, records.items_used);
         fclose(f);
-        return;
+    } else if (!read_file(key)) {
+        clear(); /* (a save from before the mod: from nothing) */
     }
-    equipment_records_new_game(); /* (a save from before the mod: from nothing) */
+    state_copy_keep(&records);
+}
+
+/* The records of that save's file; 0, and the records as they are, when it has none */
+static int read_file(const char *key) {
+    char path[1024];
+    FILE *f;
+
+    path_of(key, path, sizeof path);
     f = fopen(path, "r");
     if (f == NULL) {
-        return;
+        return 0;
     }
+    clear();
     {
         char name[64];
         double value;
@@ -235,4 +287,5 @@ void equipment_records_save(const char *key, int writing) {
         }
     }
     fclose(f);
+    return 1;
 }

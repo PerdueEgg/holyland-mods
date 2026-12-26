@@ -68,7 +68,8 @@ records kept with each save (play time, not counting menus, pauses or pages; dis
 by side; resistance to each ailment; the ailments and timed effects running; and what is
 worn does besides its numbers. Most of it is the port's extended stats' reading of the game (port_stats_sample,
 which works with them off too); the records are the mod's own (src/records.c), kept in the mod's data folder by the
-save's name. A save from before the mod has no records: they start from nothing.
+save's name, and in the game's memory, so a quick load brings back that save's. A save from before the mod has no
+records: they start from nothing.
 
 ## Items and Magic
 
@@ -108,6 +109,7 @@ are read on the same thread.
 
 - `src/items_text.c`: what using a carried item does, in words (the port's own, brought here).
 - `src/records.c`: the records: the game's functions hooked for the hits, kills, spells and items; kept per save.
+- `src/state_copy.h`: the copy of them in the game's memory, which a quick save's exact state brings back.
 - `src/gear.c`: the game's side: the boxes and grids read, the figure for each, equipping, the world held while open,
   the game's menu button taken for the main menu, and the HUD hidden while a page is open.
 - `src/labels.cpp`: the main menu's buttons, the game's word pictures made sharp by Holyland's own redrawing.
