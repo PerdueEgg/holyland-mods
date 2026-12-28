@@ -813,7 +813,7 @@ std::string status_left_rml() {
 
     const EqRecords &r = g.records;
     rml += "<div class=\"eq-stat-head st-gap\">Records</div>";
-    rml += fact("Play Time", duration((long long)(r.play_vblanks / 60))); // (in play: not menus, pauses or pages)
+    rml += fact("Play Time", duration(g.game_seconds)); // (the game's own, as its saves show it)
     rml += fact("Distance Traveled", distance(r.distance));
     rml += fact("Enemies Killed", std::to_string(r.kills));
     rml += fact("Hits Landed", std::to_string(r.hits_dealt) + " (" + std::to_string(r.damage_dealt) + " damage)");
@@ -956,6 +956,11 @@ void toggle_info() {
 }
 
 // ---- The Items and Magic pages ------------------------------------------------------------------------------------------
+// A key: nothing to use it on from here, which goes without saying (no dimming, note or Use)
+bool is_key(const EqItem &it) {
+    return it.kind == EQK_ITEM && it.category == EQ_CATEGORY_KEYS;
+}
+
 // What the page shows of the game's list (EqGear.list, EQK_ITEM or EQK_CAST): the Items page's category's, the Magic
 // page's all; as indices into the list
 bool use_list_ready() {
@@ -1064,7 +1069,7 @@ std::string use_left_rml() {
     std::vector<int> shown = shown_choices();
     for (size_t n = 0; n < shown.size(); n++) {
         const EqItem &it = page.gear.list[shown[n]];
-        bool dim = page.tab != TAB_ARRANGE && !it.usable;
+        bool dim = page.tab != TAB_ARRANGE && !it.usable && !is_key(it);
         rml += "<div class=\"eq-cell\" id=\"eq-cell-" + std::to_string(n) + "\" data-cell=\"" + std::to_string(n) + "\">" +
                picture_rml(it) + (dim ? "<div class=\"eq-dim\"></div>" : "") +
                (page.tab == TAB_ARRANGE ? "<div class=\"eq-dot\"></div>" : "") + "</div>"; // (the game's dot: shown by
@@ -1119,7 +1124,7 @@ std::string showcase_rml() {
     if (focus_read && g.focus.text[0]) {
         rml += "<div class=\"eq-text\">" + escaped(g.focus.text) + "</div>";
     }
-    if (!it->usable && page.tab != TAB_ARRANGE) {
+    if (!it->usable && page.tab != TAB_ARRANGE && !is_key(*it)) {
         std::string why = it->kind == EQK_ITEM ? "Not used from here." : g.mp < it->mp ? "Not enough MP." : "The magic gauge is not full.";
         rml += "<div class=\"eq-detail-note sc-why\">" + why + "</div>";
     }
@@ -1223,7 +1228,8 @@ std::string prompts_rml() {
     case TAB_STATUS:
         return turn + close;
     case TAB_ITEMS:
-        return move + prompt(shoulders, "Category") + prompt(choose, "Use") + prompt(back_key, leave);
+        return move + prompt(shoulders, "Category") +
+               (page.category == EQ_CATEGORY_KEYS ? std::string() : prompt(choose, "Use")) + prompt(back_key, leave);
     case TAB_MAGIC:
         return move + prompt(choose, "Cast") + close;
     case TAB_ARRANGE:

@@ -122,7 +122,7 @@ typedef struct {
 
 /* What the player has done in this game (records.c), kept with each save */
 typedef struct {
-    unsigned long long play_vblanks; /* in play: not in a menu, paused or held by a page */
+    unsigned long long play_vblanks; /* in play: not in a menu, paused or held by a page (kept, not shown) */
     double distance;                 /* world units over the ground (the player is 230 tall) */
     int kills, hits_dealt, hits_taken, spells_cast, items_used;
     long long damage_dealt, damage_taken;
@@ -145,7 +145,8 @@ typedef struct {
     int status_valid;   /* the Status page's below were read (equipment_gear_read's `status`) */
     PortStatsSnapshot status; /* the port's extended stats' reading of the player (port_stats_sample) */
     EqRecords records;
-    int game_seconds;   /* the game's own play time (wall-clock time since the game began, menus included) */
+    int game_seconds;   /* the game's own play time, as its saves show it (menus included; only Pause stops it); with
+                           the Status page's */
     int gold;
     int magic_gauge_full;   /* the magic gauge is full: a spell may be cast (Menu_UpdateCastSpell's test) */
     EqFocus focus;      /* what the page asked about (equipment_gear_read's focus) */

@@ -51,6 +51,7 @@ extern sptr menu_heap; /* the font buffer: the message texts (font.txc) are in i
 sptr Message_GetFontText(sptr font_base);
 extern ClockTime current_play_time;
 int PlayTime_ToSeconds(ClockTime time);
+void PlayTime_Update(void);
 
 void Player_RecomputeStats(void);
 int Player_CastMagic(int magic_id);
@@ -121,6 +122,12 @@ static void decode(const u16 *codes, int limit, char *out, int size) {
 
 static int owned(int item) {
     return item > 0 && item < ITEM_COUNT && item_counts[item] != 0 && (item_name_defs[item].state & 1);
+}
+
+/* One of the twelve keys, carried: the game's Item menu leaves them out (LevelDef.state is 2) for a screen of their own
+   (Square there: Menu_UpdateKeyItems, which shows those the player has) */
+static int key_carried(int item) {
+    return item >= ITEM_KEY_FIRST && item <= ITEM_KEY_LAST && item != ITEM_KEY_UNUSED && item_counts[item] != 0;
 }
 
 /* As Menu_BuildItemRings rings the items of a row (game/hands.c): owned, usable and not with the smith */
@@ -297,7 +304,8 @@ static void describe(int kind, int value, EqItem *it) {
             item = value;
             it->count = item_counts[value];
             it->category = category_of(value);
-            it->usable = !(value >= ITEM_ARROW && value <= ITEM_WIDDAS_ARROW); /* (the game's menu won't use them) */
+            it->usable = !(value >= ITEM_ARROW && value <= ITEM_WIDDAS_ARROW) /* (the game's menu won't use them) */
+                         && !key_carried(value); /* (doors take them on their own) */
         }
     } else if (kind == EQK_CAST) {
         it->empty = value <= 0;
@@ -439,8 +447,8 @@ static void read_list(EqGear *g, int kind) {
             }
         }
     } else if (kind == EQK_ITEM) {
-        for (i = 1; i < 150; i++) { /* (as Menu_LinkUseItems lists them) */
-            if (owned(i)) {
+        for (i = 1; i < 150; i++) { /* (as Menu_LinkUseItems lists them, and the keys) */
+            if (owned(i) || key_carried(i)) {
                 add_choice(g, kind, i);
             }
         }
@@ -531,6 +539,33 @@ static void stats_with(int kind, int value, EqStats *out) {
 }
 
 /* The game's description of an item or spell (message 500 + item, 900 + spell), on one line */
+/* The keys' descriptions, for the US disc, which left them in Japanese (the Retranslation mod's fixed US text, without
+   it); the four others have none on any disc */
+static const char *const key_texts[ITEM_KEY_LAST - ITEM_KEY_FIRST + 1] = {
+    "A key to the Ancient City, made by Zastari, Endless Keys.",
+    "A key used by the soldiers of Heladin.",
+    "A key that belonged to the old man who lives in the miners' graveyard.",
+    "A key made by the Earth Folk.",
+    "A key to the jail on the lowest level of the Ancient City.",
+    "A magic key made by the Widda.",
+    "An old key. You can sense a mysterious power within it.",
+    [ITEM_KEY_LAST - ITEM_KEY_FIRST] = "A key handed down through the kings of the Forest Folk."
+};
+
+/* Text of the disc's that is mostly Japanese: its letters are not the Latin ones (0x08xx) */
+static int is_japanese(const u16 *codes, int limit) {
+    int latin = 0, other = 0, i;
+
+    for (i = 0; i < limit && codes[i] != 0xFFFF && codes[i] != 0; i++) {
+        if ((codes[i] & 0xFF00) == 0x0800) {
+            latin++;
+        } else if (codes[i] < 0x0800) {
+            other++;
+        }
+    }
+    return other > latin;
+}
+
 static void description(int kind, int value, char *out, int size) {
     int id = -1;
     s32 *table, entry;
@@ -553,7 +588,15 @@ static void description(int kind, int value, char *out, int size) {
     table = (s32 *)Message_GetFontText(menu_heap);
     entry = table[id + 1];
     if (entry != 0) {
-        decode((const u16 *)((char *)table + entry), 0x400, out, size);
+        const u16 *codes = (const u16 *)((char *)table + entry);
+
+        if (kind == EQK_ITEM && value >= ITEM_KEY_FIRST && value <= ITEM_KEY_LAST && is_japanese(codes, 0x400)) {
+            if (key_texts[value - ITEM_KEY_FIRST] != NULL) {
+                snprintf(out, size, "%s", key_texts[value - ITEM_KEY_FIRST]);
+            }
+            return;
+        }
+        decode(codes, 0x400, out, size);
     }
 }
 
@@ -588,9 +631,10 @@ void equipment_gear_read(EqGear *g, int list_kind, int list_slot, int focus_kind
     read_stats(&g->stats);
     g->gold = player_state.gold;
     g->magic_gauge_full = player_state.magic_gauge >= 5000;
-    g->game_seconds = PlayTime_ToSeconds(current_play_time);
     equipment_records_read(&g->records);
     if (status) {
+        PlayTime_Update(); /* (the game works its play time out only when it saves or pauses) */
+        g->game_seconds = PlayTime_ToSeconds(current_play_time);
         g->status_valid = port_stats_sample(&g->status); /* (works with the extended stats off too) */
     }
     g->focus.kind = focus_kind;

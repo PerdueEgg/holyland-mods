@@ -64,7 +64,7 @@ pages' keys work too. Esc closes.
 The character (level, experience and the
 next level, HP, MP, Physical and Magical with a bar toward their next point, the weapon's level with a bar toward
 the next, gold);
-records kept with each save (play time, not counting menus, pauses or pages; distance traveled, in meters; enemies killed; hits landed and taken, with their damage; spells cast; items used); offense and defense side
+the game's own play time, as its saves show it, and records kept with each save (distance traveled, in meters; enemies killed; hits landed and taken, with their damage; spells cast; items used); offense and defense side
 by side; resistance to each ailment; the ailments and timed effects running; and what is
 worn does besides its numbers. Most of it is the port's extended stats' reading of the game (port_stats_sample,
 which works with them off too); the records are the mod's own (src/records.c), kept in the mod's data folder by the
@@ -77,8 +77,9 @@ A grid of what is carried (under the port's own categories: Q and E, or the shou
 buttons, step through them) or of the spells cast from the menu; in the middle, the focused one large, with how many
 are carried or its MP, what using it does (the port's extended stats' words, src/items_text.c) and the game's own
 description; on the right, the player and the ailments running. Choosing one closes the page and uses it, or casts
-it, as the game's own menu does once it closes (Player_UseItem with game_status.bit6; Player_CastMagic). Arrows are
-not used from here, and a spell needs its MP and a full magic gauge, as in the game's menu.
+it, as the game's own menu does once it closes (Player_UseItem with game_status.bit6; Player_CastMagic). The
+keys, which the game shows on a screen of their own (Square on its Item screen), have a Keys category here; the US disc
+left their descriptions in Japanese, so they are given in English. Arrows and keys are not used from here, and a spell needs its MP and a full magic gauge, as in the game's menu.
 
 ## Arrange
 
