@@ -37,6 +37,9 @@ extern GameStatus game_status;
 extern PlayerState player_state;
 extern Entity entity_pool[][0x80];
 extern u8 item_counts[];
+extern ClockTime current_play_time;
+void PlayTime_Update(void);
+void PlayTime_Resume(ClockTime play_time);
 
 #define IS_PLAYER(owner) ((owner) == (Entity *)&player_state)
 #define LONGEST_STEP 120.0f /* world units a game frame: more is a move, not a step (a run is some tens) */
@@ -58,6 +61,10 @@ static int state_loaded(void) {
     }
     have_position = 0;
     last_vblank = 0;
+    /* The game's play time is what it was when its clock started, and the real time since; a state brings back when
+       that was, so the time from the save to the load would count as play (Holyland up to v0.4.7). The clock started
+       again from the play time in the state, as the game's Pause does it. */
+    PlayTime_Resume(current_play_time);
     if (loaded > 0) {
         equipment_log("the records of the quick save's exact state brought back");
     } else if (state_copy_key(equipment_api, equipment_mod, port_vblank_count(), key, sizeof key) && read_file(key)) {
@@ -175,6 +182,7 @@ static void spells_and_items(void) {
 /* Each game frame: the time in play and the ground covered, the spells cast and the items used */
 void equipment_records_frame(void) {
     state_loaded();
+    PlayTime_Update(); /* (the play time now in the game's memory, for a state taken at any moment) */
     spells_and_items();
     unsigned long long now = port_vblank_count();
     int playing = game_status.player_control != 0 && !game_status.paused && !game_status.bit9 &&

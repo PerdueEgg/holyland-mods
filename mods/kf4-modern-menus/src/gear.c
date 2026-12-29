@@ -51,7 +51,6 @@ extern sptr menu_heap; /* the font buffer: the message texts (font.txc) are in i
 sptr Message_GetFontText(sptr font_base);
 extern ClockTime current_play_time;
 int PlayTime_ToSeconds(ClockTime time);
-void PlayTime_Update(void);
 
 void Player_RecomputeStats(void);
 int Player_CastMagic(int magic_id);
@@ -633,8 +632,7 @@ void equipment_gear_read(EqGear *g, int list_kind, int list_slot, int focus_kind
     g->magic_gauge_full = player_state.magic_gauge >= 5000;
     equipment_records_read(&g->records);
     if (status) {
-        PlayTime_Update(); /* (the game works its play time out only when it saves or pauses) */
-        g->game_seconds = PlayTime_ToSeconds(current_play_time);
+        g->game_seconds = PlayTime_ToSeconds(current_play_time); /* (kept up to date by records.c) */
         g->status_valid = port_stats_sample(&g->status); /* (works with the extended stats off too) */
     }
     g->focus.kind = focus_kind;

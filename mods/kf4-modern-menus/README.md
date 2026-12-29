@@ -69,7 +69,8 @@ by side; resistance to each ailment; the ailments and timed effects running; and
 worn does besides its numbers. Most of it is the port's extended stats' reading of the game (port_stats_sample,
 which works with them off too); the records are the mod's own (src/records.c), kept in the mod's data folder by the
 save's name, and in the game's memory, so a quick load brings back that save's. A save from before the mod has no
-records: they start from nothing.
+records: they start from nothing. A quick load also sets the game's play clock back to the save's time, which
+Holyland (up to v0.4.7) lets run on while the save is not played.
 
 ## Items and Magic
 
@@ -93,7 +94,7 @@ Items page, are the game's pictures of a common one of each, small: faint, and i
 Arrows (WASD) move, Enter (F) chooses, Space (the game's Square) hides or shows the words over the figure, Esc
 (Backspace) goes back or closes, Z and C turn the figure (the Turn Character keys: change them in the player menu's
 **Mods**, where the setting **Item Details Under the Boxes** also moves the Equipment page's item details under the
-boxes, made smaller, so they never cover the figure). The controller: the d-pad, Cross, Square, Circle, Start; the shoulder buttons turn (on the Items page, they step the categories). The mouse: point, click, right-click to go
+boxes, made smaller, so they never cover the figure). The controller: the d-pad, Cross, Square, Circle, Start; the shoulder buttons turn (on the Items page, they step the categories); the right stick (Page Up and Page Down on the keyboard) scrolls words too long for their room. The mouse: point, click, right-click to go
 back, and drag the figure to turn it.
 
 ## How the figure is drawn
