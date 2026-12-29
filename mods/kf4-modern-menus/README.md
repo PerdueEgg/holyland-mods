@@ -4,8 +4,8 @@ All of the menus of King's Field: The Ancient City remade for the [Holyland](htt
 PC port, in the style of Dark Souls and Elden Ring: a main menu in place of the game's own, and Equipment, Status,
 Items, Magic and Arrange pages, each the whole screen over the world, held and a little dimmed, with the HUD hidden.
 
-**Needs the [Journal](../kf4-journal) mod for the Journal.** The main menu's Journal line opens the Journal mod's page,
-restyled to match these menus; without the Journal mod that line is dimmed. The Journal mod also works on its own,
+**Goes with the [Journal](../kf4-journal) mod.** The main menu's Journal line opens the Journal mod's page, styled to
+match these menus; without that mod it opens the game's own Journal screen. The Journal mod also works on its own,
 for anyone who only wants the bestiary.
 
 ## Install
@@ -14,7 +14,7 @@ for anyone who only wants the bestiary.
    - Windows: `%APPDATA%\holyland\mods\kf4-modern-menus\`
    - Linux: `~/.local/share/holyland/mods/kf4-modern-menus/`
 2. It runs its own code (a plugin), so it starts off: turn it on in the player menu (F1), **Mods**, and start
-   Holyland again. Turn on the [Journal](../kf4-journal) too for the main menu's Journal.
+   Holyland again. Turn on the [Journal](../kf4-journal) too for its bestiary and pages.
 
 It needs Holyland v0.4.0 or newer.
 
@@ -27,7 +27,8 @@ and pulsing as in the game; on the right your status: level, experience, HP, MP,
 level (the next level and each next point with a bar), gold, condition and equip load.
 
 - Item, Magic, Equipment, Status and Arrange open the pages below; Esc (Circle) on a page goes back to the main menu.
-- Journal opens the [Journal](../kf4-journal) mod's page, and its Back comes back here.
+- Journal opens the [Journal](../kf4-journal) mod's page, or the game's own Journal screen without that mod; its Back
+  comes back here.
 - System opens the game's own System screen straight away: Load Data, Settings, Key Config, Brightness and Quit, as
   before. Its Back comes back here, on System.
 - Esc (Circle), Start or Triangle on the main menu closes it.
@@ -94,7 +95,7 @@ Items page, are the game's pictures of a common one of each, small: faint, and i
 Arrows (WASD) move, Enter (F) chooses, Space (the game's Square) hides or shows the words over the figure, Esc
 (Backspace) goes back or closes, Z and C turn the figure (the Turn Character keys: change them in the player menu's
 **Mods**, where the setting **Item Details Under the Boxes** also moves the Equipment page's item details under the
-boxes, made smaller, so they never cover the figure). The controller: the d-pad, Cross, Square, Circle, Start; the shoulder buttons turn (on the Items page, they step the categories); the right stick (Page Up and Page Down on the keyboard) scrolls words too long for their room. The mouse: point, click, right-click to go
+boxes, made smaller, so they never cover the figure). The controller: the d-pad, Cross, Square, Circle, Start; the shoulder buttons turn (on the Items page, they step the categories); the left stick moves as the d-pad does, and the right stick (I and K, or Page Up and Page Down, on the keyboard) scrolls words too long for their room. The mouse: point, click, right-click to go
 back, and drag the figure to turn it.
 
 ## How the figure is drawn

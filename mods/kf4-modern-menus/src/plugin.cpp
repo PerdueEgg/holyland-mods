@@ -197,6 +197,16 @@ bool equipment_gear_ready() {
     return gear_shared.valid != 0;
 }
 
+extern "C" void equipment_read_for_menu(void) {
+    equipment_gear_read(&gear_read, -1, 0, -1, 0, 0, 1);
+    std::lock_guard<std::mutex> held(gear_lock);
+    gear_shared = gear_read;
+}
+
+extern "C" int equipment_page_is_open(void) {
+    return page_open.load() ? 1 : 0;
+}
+
 void equipment_page_set_open(bool open) {
     page_open.store(open);
 }

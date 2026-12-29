@@ -20,6 +20,10 @@ you have heard (the Recollection). The completion is at the foot.
 - **Recollection**: the people you have met, with their models, descriptions and the words you have heard.
 - **Chronicle**: the lore pages, one entry a subject, each part filled in as you read it.
 
+**Controls:** the arrows (W and S), the d-pad or the left stick go through the list, Page Up and Page Down (L2 and R2)
+ten entries at a time; Left and Right (A and D) turn the model, as dragging it with the mouse does; the right stick
+(I and K on the keyboard) scrolls words too long for their room.
+
 Progress is kept with each save. "Show Everything" (F1, Mods, under Journal) shows every entry as if found,
 without changing your saves.
 

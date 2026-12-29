@@ -13,6 +13,7 @@ bool is_open();
 // (another mod's menu: kf4_journal_open) opened as its key opens it, its Back then calling `back`: false when it cannot
 bool open_from(void (*back)(void));
 void close();
+int take_sound(); // (the game's thread, each frame) the menu sound the page wants played (Sound_PlayMenu's), -1 none
 // Each picture: the journal's key pressed in play opens it. From whichever thread Holyland asks on (it asks from its
 // pictures' thread too): no RmlUi here, only what is asked for, done by apply() on the menus' thread
 void poll(bool menu_open);

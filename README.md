@@ -8,7 +8,7 @@ Mods for [Holyland](https://github.com/Voicedrew11/holyland), the native PC port
 | [Retranslation](mods/kf4-retranslation) | A new English translation from the Japanese release: every message, description and line of dialogue, the item and spell names, and the signs and inscriptions as sharp new pictures. Four toggles (Translation, Character Names, Item and Spell Names, Enemies and Terms) to mix it with the US text; with all off, the US text with its typos and clear errors fixed. A draft, mostly written with AI: [a translator or writer is wanted](mods/kf4-retranslation#a-draft-a-translator-or-writer-wanted). |
 | [Sharper Signs](mods/kf4-signs) | The US signs, gravestones and inscriptions redrawn four times as fine, for higher resolutions. |
 | [Journal](mods/kf4-journal) | A Journal on B: a bestiary with each enemy's model, stats, offense, defense and drops; the people you have met and their words; and the lore pages. Follows Holyland's Arachnophobia mode. |
-| [Modern Menus](mods/kf4-modern-menus) | All of the game's menus remade in the style of Dark Souls and Elden Ring: a new main menu, and Equipment, Status, Items, Magic and Arrange pages. **Needs the Journal** for its Journal. |
+| [Modern Menus](mods/kf4-modern-menus) | All of the game's menus remade in the style of Dark Souls and Elden Ring: a new main menu, and Equipment, Status, Items, Magic and Arrange pages. Goes with the Journal. |
 
 ## Requirements
 
@@ -33,7 +33,7 @@ Mods for [Holyland](https://github.com/Voicedrew11/holyland), the native PC port
 The mods work alone or together:
 
 - **Modern Menus and the Journal**: Modern Menus' main menu opens the Journal from its Journal line, and the Journal is
-  styled to match. Without the Journal mod that line is dimmed. The Journal also works on its own, on its own key, for
+  styled to match. Without the Journal mod that line opens the game's own Journal screen. The Journal also works on its own, on its own key, for
   anyone who only wants the bestiary.
 - **The Retranslation**: Modern Menus shows the names as its toggles have them, and the Journal's creature names and
   descriptions follow its Character Names and Enemies and Terms toggles. With both the Retranslation and Sharper

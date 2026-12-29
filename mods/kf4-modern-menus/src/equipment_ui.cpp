@@ -9,6 +9,7 @@
 // back, and dragging the figure turns it.
 #include "equipment_ui.hpp"
 #include "panel.hpp"
+#include "sticks.hpp"
 
 #include <initializer_list>
 #include <RmlUi/Core.h>
@@ -133,7 +134,8 @@ struct Page {
     float drag_x = 0.0f;
     int pad_held = -1;     // a d-pad direction held (SDL_GamepadButton), -1 none
     uint64_t pad_next_ms = 0;
-    float stick = 0.0f;    // the right stick up or down (-1..1): scrolls the words (scroll_target)
+    sticks::Sticks sticks;
+    int scroll_key = 0;    // -1, 0, 1: I or K held
     float scroll_part = 0.0f; // of a pixel, left over
     uint64_t opened_ms = 0, last_ms = 0;
     bool scroll_wanted = false;
@@ -311,6 +313,7 @@ struct Request {
     bool open = false, close = false;
     Tab tab = TAB_EQUIPMENT;
     bool from_menu = false;
+    bool quiet = false; // (no sound: back from the game's own screen, whose Back had its own)
 };
 std::mutex request_lock;
 Request request;
@@ -879,8 +882,7 @@ bool journal_on() {
 std::string menu_left_rml() {
     std::string rml = "<div id=\"mm-lines\">";
     for (int i = 0; i < MENU_LINES; i++) {
-        bool off = menu_lines[i].go == GO_JOURNAL && !journal_on();
-        rml += "<div class=\"mm-line" + std::string(off ? " off" : "") + "\" id=\"mm-line-" + std::to_string(i) +
+        rml += "<div class=\"mm-line\" id=\"mm-line-" + std::to_string(i) +
                "\" data-line=\"" + std::to_string(i) + "\"><kf4-picture class=\"mm-plain\" code=\"" +
                std::to_string(EQ_PICTURE_LABEL(menu_lines[i].block)) + "\"/><kf4-picture class=\"mm-lit\" id=\"mm-lit-" +
                std::to_string(i) + "\" code=\"" + std::to_string(EQ_PICTURE_LABEL_LIT(menu_lines[i].block)) + "\"/></div>";
@@ -1201,26 +1203,24 @@ std::string prompt(const std::string &keys, const char *what) {
     return "<prompt>" + keys + std::string(what) + "</prompt>";
 }
 
-// What the right stick and Page Up and Down scroll: the first of the page's words that are longer than their room (the
-// item's, on the Status page the left side; then the character's on the right); nullptr when all of them fit
-Rml::Element *scroll_target() {
-    if (page.tab == TAB_MENU) {
-        return nullptr;
-    }
-    const char *const words = page.tab == TAB_STATUS ? "#eq-left .st-scroll"
-                              : page.tab == TAB_EQUIPMENT && details_below() ? "#eb-scroll" : "#eq-info";
-    for (const char *selector : {words, "#eq-right .st-scroll"}) {
-        Rml::Element *e = page.document->QuerySelector(selector);
-        if (e != nullptr && e->IsVisible(true) && e->GetScrollHeight() > e->GetClientHeight() + 1.0f) {
-            return e;
-        }
-    }
-    return nullptr;
+// What the right stick, I and K, and Page Up and Down scroll: the page's words (the item's, on the Status page the left
+// side), then the character's on the right, those that are longer than their room
+Rml::Element *words_part() {
+    return page.document->QuerySelector(page.tab == TAB_STATUS ? "#eq-left .st-scroll"
+                                        : page.tab == TAB_EQUIPMENT && details_below() ? "#eb-scroll" : "#eq-info");
 }
 
-void scroll_page(int way) {
-    if (Rml::Element *e = scroll_target()) {
-        e->SetScrollTop(e->GetScrollTop() + float(way) * e->GetClientHeight() * 0.8f);
+Rml::Element *character_part() {
+    return page.document->QuerySelector("#eq-right .st-scroll");
+}
+
+bool can_scroll() {
+    return page.tab != TAB_MENU && (sticks::scrolls(words_part()) || sticks::scrolls(character_part()));
+}
+
+void scroll_page(float pixels) {
+    if (page.tab != TAB_MENU) {
+        sticks::scroll_by({words_part(), character_part()}, pixels);
     }
 }
 
@@ -1246,8 +1246,8 @@ std::string prompts_rml() {
     // is bound to a key, closes it too)
     const char *leave = page.from_menu ? "Back" : "Close";
     std::string own = keys && !page.from_menu ? g::bound_key(equipment_api->key_name(equipment_mod, "open")) : "";
-    const std::string scroll = scroll_target() == nullptr ? std::string()
-                               : prompt(keys ? g::key("PageUp") + g::key("PageDown") : g::button(PadButton::right_stick), "Scroll");
+    const std::string scroll = !can_scroll() ? std::string()
+                               : prompt(keys ? g::key("I") + g::key("K") : g::button(PadButton::right_stick), "Scroll");
     std::string close = scroll + prompt(back_key + own, leave);
     switch (page.tab) {
     case TAB_MENU:
@@ -1462,6 +1462,8 @@ void set_open(bool open) {
     equipment_page_set_open(open);
     if (open) {
         page.document->Show();
+        page.sticks.opened();
+        page.scroll_key = 0;
         page.opened_ms = page.last_ms = SDL_GetTicks();
         opened_at_ms.store(page.opened_ms);
         page.yaw = 0.0f;
@@ -1480,7 +1482,7 @@ void set_open(bool open) {
         page.turning = 0;
         page.dragging = false;
         page.pad_held = -1;
-        page.stick = 0.0f;
+        page.scroll_key = 0;
         equipment_ask_list(-1, 0);
         equipment_show_status(false);
     }
@@ -1523,22 +1525,21 @@ void choose_menu() {
         equipment_show_status(uses_status(line.tab));
         break;
     case GO_JOURNAL: // (the journal mod's page in place of this one; its Back comes back here)
-        if (!journal_on()) {
-            equipment_sound(EQ_SOUND_REFUSED);
-            break;
-        }
         equipment_sound(EQ_SOUND_CHOOSE);
-        set_open(false);
-        if (!equipment_open_journal(back_from_journal)) {
-            equipment_log("the Journal's page could not open");
-            set_open(true);
-            equipment_sound(EQ_SOUND_REFUSED);
+        if (!journal_on()) {
+            equipment_open_game_menu(EQ_GAME_RECOLLECTION); // (without that mod, the game's own Recollection)
+            set_open(false);
+        } else {
+            set_open(false);
+            if (!equipment_open_journal(back_from_journal)) {
+                equipment_open_game_menu(EQ_GAME_RECOLLECTION);
+            }
         }
         break;
     case GO_SYSTEM: // (the game's own menu, on its System line, once this page has closed)
         equipment_sound(EQ_SOUND_CHOOSE);
+        equipment_open_game_menu(EQ_GAME_SYSTEM); // (first, so that no frame of play comes between the two)
         set_open(false);
-        equipment_open_game_menu();
         break;
     }
 }
@@ -1721,7 +1722,9 @@ void apply() {
         page.from_menu = r.from_menu;
         if (equipment_gear_copy(&gear) && gear.valid) {
             set_open(true);
-            equipment_sound(EQ_SOUND_CHOOSE);
+            if (!r.quiet) {
+                equipment_sound(EQ_SOUND_CHOOSE);
+            }
         }
     }
     if (r.close && page.open) {
@@ -1739,20 +1742,23 @@ void poll(bool menu_open) {
     bool from_menu = false;
     // the main menu: the game's menu button (the "replace_menu" setting: gear.c), or the mod's own key. (Asked while
     // it cannot open, it is kept a moment: the gear is read on the game's next frame.)
-    static uint64_t menu_wanted_ms;
-    if (equipment_menu_asked() || equipment_api->key_pressed(equipment_mod, "menu") != 0) {
-        menu_wanted_ms = SDL_GetTicks();
+    static unsigned long long menu_wanted; // (the vblank: a slow PC gets as many of the game's frames for it)
+    static bool quiet;
+    const int menu_asked = equipment_menu_asked();
+    if (menu_asked != 0 || equipment_api->key_pressed(equipment_mod, "menu") != 0) {
+        menu_wanted = port_vblank_count();
+        quiet = menu_asked == EQ_ASKED_BACK;
     }
-    if (menu_wanted_ms != 0 && !is_open) {
-        if (SDL_GetTicks() - menu_wanted_ms > 1000) {
-            menu_wanted_ms = 0;
+    if (menu_wanted != 0 && !is_open) {
+        if (port_vblank_count() - menu_wanted > 60) {
+            menu_wanted = 0;
         } else {
             asked = true;
             tab = TAB_MENU;
             from_menu = true;
         }
     } else {
-        menu_wanted_ms = 0;
+        menu_wanted = 0;
     }
     // (the Items and Magic pages' own keys, unbound unless the player binds them: open on that page)
     if (equipment_api->key_pressed(equipment_mod, "items") != 0 && !is_open) {
@@ -1778,7 +1784,8 @@ void poll(bool menu_open) {
             request.close = false;
             request.tab = tab;
             request.from_menu = from_menu;
-            menu_wanted_ms = 0;
+            request.quiet = quiet && tab == TAB_MENU;
+            menu_wanted = 0;
         }
     } else if (is_open && !equipment_in_play() && SDL_GetTicks() - opened_at_ms.load() > 500) {
         std::lock_guard<std::mutex> held(request_lock); // (play left: a map change, a load, the title)
@@ -1865,7 +1872,9 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
         } else if (!e.key.repeat && key == SDL_SCANCODE_SPACE) { // (the game's Square)
             toggle_info();
         } else if (key == SDL_SCANCODE_PAGEUP || key == SDL_SCANCODE_PAGEDOWN) {
-            scroll_page(key == SDL_SCANCODE_PAGEUP ? -1 : 1);
+            scroll_page((key == SDL_SCANCODE_PAGEUP ? -200.0f : 200.0f) * page.context->GetDensityIndependentPixelRatio());
+        } else if (key == SDL_SCANCODE_I || key == SDL_SCANCODE_K) { // (the port's keys for the right stick)
+            page.scroll_key = key == SDL_SCANCODE_I ? -1 : 1;
         } else if (key != SDL_SCANCODE_UNKNOWN && key == turn_key("turn_left")) {
             page.turning = 1;
         } else if (key != SDL_SCANCODE_UNKNOWN && key == turn_key("turn_right")) {
@@ -1877,6 +1886,9 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
         if (e.key.scancode != SDL_SCANCODE_UNKNOWN &&
             (e.key.scancode == turn_key("turn_left") || e.key.scancode == turn_key("turn_right"))) {
             page.turning = 0;
+        }
+        if (e.key.scancode == SDL_SCANCODE_I || e.key.scancode == SDL_SCANCODE_K) {
+            page.scroll_key = 0;
         }
         return true;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
@@ -1930,13 +1942,18 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
         }
         return true;
     case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-        if (e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHTY) {
-            float tilt = float(e.gaxis.value) / 32767.0f, past = std::max(std::abs(tilt) - 0.25f, 0.0f) / 0.75f;
-            page.stick = tilt < 0.0f ? -past : past;
+        if (page.sticks.axis(e.gaxis) == sticks::Sticks::DIRECTION) { // (the left stick: as the d-pad)
+            page.pad_held = page.sticks.direction();
+            if (page.pad_held >= 0) {
+                pad_direction(page.pad_held);
+                page.pad_next_ms = SDL_GetTicks() + 350;
+            }
         }
         return true;
     case SDL_EVENT_GAMEPAD_REMOVED:
-        page.stick = 0.0f;
+        page.sticks = sticks::Sticks();
+        page.pad_held = -1;
+        page.turning = 0;
         return false;
     case SDL_EVENT_GAMEPAD_BUTTON_UP:
         if (e.gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER || e.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
@@ -1979,18 +1996,25 @@ void before_update(int width, int height) {
     uint64_t now = SDL_GetTicks();
     float seconds = std::min(float(now - page.last_ms) / 1000.0f, 0.1f);
     page.last_ms = now;
+    // (over the game's own menu, about to leave: its backdrop is dark already)
+    if (Rml::Element *shade = page.document->GetElementById("shade")) {
+        shade->SetProperty(Rml::PropertyId::Visibility,
+                           Rml::Property(equipment_over_menu() ? Rml::Style::Visibility::Hidden : Rml::Style::Visibility::Visible));
+    }
     page.yaw += float(page.turning) * 2.5f * seconds;
     page.yaw = std::remainder(page.yaw, 2.0f * 3.1415927f);
     if (page.pad_held >= 0 && now >= page.pad_next_ms) {
         pad_direction(page.pad_held);
         page.pad_next_ms = now + 110;
     }
-    if (Rml::Element *e = page.stick != 0.0f ? scroll_target() : nullptr) {
+    if (float way = std::clamp(page.sticks.scroll + float(page.scroll_key), -1.0f, 1.0f); way != 0.0f) {
         // (whole pixels, what is left over kept for the next picture: a slow scroll moves at high frame rates too)
-        page.scroll_part += page.stick * 320.0f * page.context->GetDensityIndependentPixelRatio() * seconds;
+        page.scroll_part += way * 320.0f * page.context->GetDensityIndependentPixelRatio() * seconds;
         float whole = std::trunc(page.scroll_part);
         page.scroll_part -= whole;
-        e->SetScrollTop(e->GetScrollTop() + whole);
+        if (whole != 0.0f) {
+            scroll_page(whole);
+        }
     } else {
         page.scroll_part = 0.0f;
     }

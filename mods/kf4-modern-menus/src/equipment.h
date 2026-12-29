@@ -187,9 +187,18 @@ int equipment_item_picture(int item); /* the game's picture of an item (its file
 
 /* (gear.c) The game's menu: its button opens the mod's main menu in its place (the "replace_menu" setting), and the
    main menu's System opens the game's own, on its System line */
-int equipment_menu_asked(void);     /* (any thread) 1 once each time the game's menu button asked for the menu */
-void equipment_open_game_menu(void); /* (any thread) the game's own menu, opened on its System line once the page has
-                                        closed and let go of the world */
+/* (any thread) once each time: 1 when the game's menu button asked for the menu, EQ_ASKED_BACK when the Back of the
+   game's own screen did (the page opens without a sound: the Back had its own) */
+#define EQ_ASKED_BACK 2
+int equipment_menu_asked(void);
+int equipment_page_is_open(void);   /* (plugin.cpp, any thread) */
+void equipment_read_for_menu(void); /* (plugin.cpp, the game's thread) what the main menu shows, read before it opens */
+int equipment_over_menu(void);      /* (any thread) 1 while the page is open over the game's own menu, about to leave */
+/* (any thread) the game's own menu, opened on that line's screen once the page has closed; its Back opens the page's
+   main menu again */
+#define EQ_GAME_RECOLLECTION 4 /* (the game's main menu lines) */
+#define EQ_GAME_SYSTEM 6
+void equipment_open_game_menu(int line);
 void equipment_menu_frame(void);    /* (the game's thread) each game frame, after equipment_hold */
 int equipment_in_play(void); /* 1 while the game is in play (not at the title, in its own menus or paused) */
 

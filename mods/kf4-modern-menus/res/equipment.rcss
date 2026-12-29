@@ -797,11 +797,6 @@ body.eq-menu-page #eq-title {
 	display: block;
 }
 
-/* the Journal without the journal mod */
-.mm-line.off {
-	opacity: 0.35;
-}
-
 /* the main menu: no figure in the middle, nor its divider */
 body.eq-menu-page kf4-figure, body.eq-menu-page #eq-middle > .ice-left {
 	display: none;

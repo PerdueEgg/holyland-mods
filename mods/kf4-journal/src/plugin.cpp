@@ -17,6 +17,7 @@ extern "C" {
 const HlApi *journal_api;
 HlMod *journal_mod;
 int journal_hooks_install(void);
+void Sound_PlayMenu(int sound); // (the game's)
 }
 
 namespace {
@@ -79,6 +80,9 @@ void bring_old_records() {
 int on_event(HlMod *, HlEvent event, void *data, void *) {
     switch (event) {
     case HL_EVENT_FRAME:
+        if (int sound = journal_ui::take_sound(); sound >= 0) {
+            Sound_PlayMenu(sound);
+        }
         JournalModel_TakeInput();
         return 0;
     case HL_EVENT_DRAW:

@@ -66,6 +66,8 @@ void Hands_FollowGame(void); /* game/hands.c: the slots in hand take what the ga
 #define HOLD_BITS (0x01 | 0x04 | 0x08 | 0x10 | 0x40) /* update_hold_flags: player, entities, objects, items, scripts */
 
 static unsigned long long play_vblank; /* the last vblank the game was in play */
+static int returning; /* (atomic) the game's own menu waits for the page to open over it (gear.c, menu_wait_page) */
+static int hud_kept_off; /* the HUD stays hidden from the page to the game's own menu, and back */
 static int held_bits;                  /* the hold bits the page set (those already set are left to their owner) */
 
 void equipment_log(const char *format, ...) {
@@ -78,7 +80,18 @@ void equipment_log(const char *format, ...) {
     equipment_api->log(equipment_mod, "%s", line);
 }
 
+static unsigned long long returned_vblank; /* (atomic) when play went on under the page */
+
+int equipment_over_menu(void) {
+    /* (the first frame of play shows two vblanks on) */
+    return __atomic_load_n(&returning, __ATOMIC_ACQUIRE) ||
+           port_vblank_count() - __atomic_load_n(&returned_vblank, __ATOMIC_ACQUIRE) < 2;
+}
+
 int equipment_in_play(void) {
+    if (__atomic_load_n(&returning, __ATOMIC_ACQUIRE)) {
+        return 1; /* (back from the game's own menu: play goes on under the page) */
+    }
     return play_vblank != 0 && port_vblank_count() - play_vblank < 6;
 }
 
@@ -868,6 +881,10 @@ void equipment_play_sound(int sound) {
 void equipment_hold(int page_open) {
     int hold_now;
 
+    if (__atomic_load_n(&returning, __ATOMIC_ACQUIRE)) {
+        __atomic_store_n(&returned_vblank, port_vblank_count(), __ATOMIC_RELEASE);
+        __atomic_store_n(&returning, 0, __ATOMIC_RELEASE);
+    }
     if (game_status.player_control != 0 && !game_status.paused && !game_status.bit9) {
         play_vblank = port_vblank_count();
     }
@@ -885,6 +902,10 @@ void equipment_hold(int page_open) {
         /* the HUD hidden while a page is open, as the game's own menu hides it: the game's HUD, the extended stats'
            bar and the hands' cross all draw only with hud_shown (no hooks: Holyland's modding/hookable.txt) */
         map_draw_state.hud_shown = 0;
+        hud_kept_off = 0; /* (the page has it now) */
+    } else if (hud_kept_off && !game_status.bit2) {
+        hud_kept_off = 0; /* (the game's own menu is over, and no page came in its place) */
+        map_draw_state.hud_shown = 1;
     }
 }
 
@@ -897,8 +918,8 @@ void equipment_hold(int page_open) {
    The main menu's System sets bit2 itself, and the game's menu opens straight on its System screen: Menu_Start makes
    Menu_OpenMain the menu's screen, and its hook (equipment_menu_install) puts Menu_UpdateSystem in its place, as
    Menu_UpdateMain's Cross on System and Menu_OpenChosenScreen would. System's Back (and nothing else but the title)
-   comes to Menu_OpenMain again: the game's main menu then leaves at once, as its Circle does (main_menu_state 3), and
-   the mod's main menu opens in its place, on System. Without the hook (a Holyland before v0.4) the game's menu opens
+   comes to Menu_OpenMain again: the mod's main menu then opens over the game's, on System, and the game's leaves
+   under it, as its Circle does (main_menu_state 3). Without the hook (a Holyland before v0.4) the game's menu opens
    on its main menu, its cursor on System (main_menu_line 6: Menu_Run does not reset it). */
 extern s8 main_menu_line;
 extern u16 pad_state[];
@@ -911,32 +932,57 @@ extern s8 system_screen_state;
 extern s8 main_menu_state;
 extern s8 menu_input_enabled;
 static int menu_asked;       /* (atomic) the page is to open its main menu */
-static int game_menu_wanted; /* (atomic) the page chose System */
-static int system_direct;    /* the game's menu is to open on System */
-static int system_from_page; /* the game's System was opened from the page: its Back comes back to the page */
+static int game_menu_wanted; /* (atomic) the page chose the game's own screen: its main menu line (GAME_...) */
+static int direct;           /* the game's menu is to open on that line's screen */
+static int from_page;        /* that screen was opened from the page: its Back comes back to the page */
 static void (*open_main)(void);
 static void *update_system; /* Menu_UpdateSystem */
 
+/* The game's menu's screen while the page opens over it, on its Back: nothing drawn but the menu's backdrop (the world,
+   held), so that neither the world nor the HUD shows between the two. Once the page is there, or when it has not come,
+   the main menu leaves before it shows (its parts are faded out: Menu_UpdateMain's state 3 ends the menu in one frame) */
+static int wait_frames;
+
+static void menu_wait_page(void) {
+    if (++wait_frames == 2) { /* (the game's screen is gone from both of its frame buffers) */
+        __atomic_store_n(&menu_asked, EQ_ASKED_BACK, __ATOMIC_RELEASE);
+    }
+    if (!equipment_page_is_open() && wait_frames < 60) {
+        return;
+    }
+    open_main();
+    main_menu_line = 0;
+    main_menu_state = 3;
+    menu_input_enabled = 0;
+}
+
 static void menu_open_main(void) {
     open_main();
-    if (system_direct && update_system != NULL) {
-        system_direct = 0;
-        system_from_page = 1;
+    if (direct == EQ_GAME_RECOLLECTION) {
+        /* the main menu goes on to the Recollection before it shows, as if chosen (its parts are faded out:
+           Menu_UpdateMain's state 2 opens the line's screen in one frame, its people's models read) */
+        direct = 0;
+        from_page = 1;
+        main_menu_line = EQ_GAME_RECOLLECTION;
+        main_menu_state = 2;
+        menu_input_enabled = 0;
+    } else if (direct && update_system != NULL) {
+        direct = 0;
+        from_page = 1;
         main_menu_line = 0;
         pulse_sprite_alpha = 128.0f;
         pulse_sprite_falling = 0;
         pulse_value_falling = 0;
         system_screen_state = 0; /* (fading in) */
         menu_screen_handler = update_system;
-    } else if (system_from_page) {
-        system_from_page = 0;
+    } else if (from_page) {
+        from_page = 0;
         if (!game_status.bit9) { /* (not on the way to the title, from System's Quit) */
-            /* System's Back: the main menu leaves before it shows (its parts are faded out: Menu_UpdateMain's state 3
-               ends the menu in one frame), and the page's opens */
-            main_menu_line = 0;
-            main_menu_state = 3;
-            menu_input_enabled = 0;
-            __atomic_store_n(&menu_asked, 1, __ATOMIC_RELEASE);
+            /* System's (the Recollection's) Back: the page's main menu opens over the game's, which then leaves */
+            wait_frames = 0;
+            equipment_read_for_menu();
+            menu_screen_handler = (void *)menu_wait_page;
+            __atomic_store_n(&returning, 1, __ATOMIC_RELEASE);
         }
     }
 }
@@ -951,8 +997,8 @@ int equipment_menu_asked(void) {
     return __atomic_exchange_n(&menu_asked, 0, __ATOMIC_ACQ_REL);
 }
 
-void equipment_open_game_menu(void) {
-    __atomic_store_n(&game_menu_wanted, 1, __ATOMIC_RELEASE);
+void equipment_open_game_menu(int line) {
+    __atomic_store_n(&game_menu_wanted, line, __ATOMIC_RELEASE);
 }
 
 void equipment_menu_frame(void) {
@@ -967,11 +1013,13 @@ void equipment_menu_frame(void) {
         pad_state[1] &= (u16)~menu_button;
         __atomic_store_n(&menu_asked, 1, __ATOMIC_RELEASE);
     }
-    if (__atomic_load_n(&game_menu_wanted, __ATOMIC_ACQUIRE)) {
-        __atomic_store_n(&game_menu_wanted, 0, __ATOMIC_RELEASE);
+    int line = __atomic_exchange_n(&game_menu_wanted, 0, __ATOMIC_ACQ_REL);
+    if (line != 0) {
         if (game_status.player_control != 0 && !game_status.bit9) {
-            main_menu_line = 6;
-            system_direct = open_main != NULL;
+            main_menu_line = (s8)line;
+            direct = open_main != NULL ? line : 0;
+            map_draw_state.hud_shown = 0; /* (this frame is drawn before the menu opens) */
+            hud_kept_off = 1;
             game_status.bit2 = TRUE; /* (as the menu button sets it: GameLoop runs the menu at this frame's end) */
         }
     }

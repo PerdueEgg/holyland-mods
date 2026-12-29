@@ -31,6 +31,7 @@
 
 #include "journal_ui.hpp"
 #include "panel.hpp"
+#include "sticks.hpp"
 
 // The page's shade over the world (#j-shade): as the player menu's (kf4.rcss #shade, as the equipment mod has it),
 // with a hole where the model's box is once the game darkens that itself (the model is drawn there, under the page)
@@ -194,6 +195,10 @@ struct Journal {
     uint64_t last_ms = 0;
     int pad_held = -1;
     uint64_t pad_next_ms = 0;
+    sticks::Sticks sticks;
+    int scroll_key = 0;       // -1, 0, 1: I or K held
+    float scroll_part = 0.0f; // of a pixel, left over
+    bool dragging = false;    // the model's box held with the left mouse button
     // tuning the models (T, with the "Model Tuning Keys" setting): the shown model's PortJournalTune changed by keys
     bool tuning = false;
     bool motion_pending = false; // an animation step asked: its result saved once the game has taken it
@@ -505,7 +510,7 @@ void bestiary_page(std::string &text, std::string &side) {
     stat(side, "Life Points", learned ? std::to_string(stats.hp) : hidden);
     stat(side, "Experience", learned ? std::to_string(stats.exp) : hidden);
     stat(side, "Gold", learned ? std::to_string(stats.gold) : hidden);
-    static const char *const elements[9] = {"Slash", "Blunt", "Stab", "Fire", "Earth", "Wind", "Water", "Light", "Dark"};
+    static const char *const elements[9] = {"Slash", "Hit", "Stab", "Fire", "Earth", "Wind", "Water", "Light", "Dark"};
     // Offense: the most it deals of each damage type it attacks with (journal_offense.json), before the player's
     // defense; once killed, as the defenses
     int deals[9] = {};
@@ -634,6 +639,12 @@ void prompt(std::string &out, const std::string &keys, const char *what) {
     out += "</prompt>";
 }
 
+// What the right stick, and I and K, scroll: the entry's words, then those on the right, where longer than their room
+bool can_scroll() {
+    return sticks::scrolls(journal.document->GetElementById("j-text")) ||
+           sticks::scrolls(journal.document->GetElementById("j-side"));
+}
+
 // The prompts in the keys and buttons of Holyland's Button Prompts setting (prompt_glyphs.hpp)
 std::string prompts_rml() {
     using prompt_glyphs::input;
@@ -642,10 +653,16 @@ std::string prompts_rml() {
     const bool keys = g::keys();
     std::string out;
     prompt(out, keys ? g::key("Up") + g::key("Down") : g::button(PadButton::dpad_vertical), "Choose");
+    if (journal.rows.size() > 10) {
+        prompt(out, input(PadButton::left_trigger, "PageUp") + input(PadButton::right_trigger, "PageDown"), "Jump");
+    }
     if (journal.tab != CHRONICLE) {
         prompt(out, keys ? g::key("Left") + g::key("Right") : g::button(PadButton::dpad_horizontal), "Turn");
     }
     prompt(out, input(PadButton::left_shoulder, "Q") + input(PadButton::right_shoulder, "E"), "Tabs");
+    if (can_scroll()) {
+        prompt(out, keys ? g::key("I") + g::key("K") : g::button(PadButton::right_stick), "Scroll");
+    }
     if (journal_tuning_keys() && journal.tab != CHRONICLE) { // (the tuning is the keyboard's alone)
         prompt(out, g::key("T"), journal.tuning ? "End Tuning" : "Tune");
     }
@@ -683,6 +700,9 @@ void set_part(const char *id, std::string &last, std::string now) {
     }
     if (Rml::Element *part = journal.document->GetElementById(id)) {
         part->SetInnerRML(now);
+        if (part->GetId() == "j-text" || part->GetId() == "j-side") {
+            part->SetScrollTop(0); // (another entry's words from their top)
+        }
     }
     last = std::move(now);
 }
@@ -868,26 +888,51 @@ void write_page() {
 }
 
 // ---- Moving about ----------------------------------------------------------------------------------------------------
+// The game's menu sounds, played on its thread (take_sound)
+enum Sound { CHOOSE, MOVE, BACK };
+std::atomic<int> sound_wanted{-1};
+
+void sound(Sound which) {
+    sound_wanted.store(which);
+}
+
 void move_focus(int step) {
     int count = int(journal.rows.size());
     if (count == 0) {
         return;
     }
     int &focus = journal.focus[journal.tab];
-    focus = (focus + step % count + count) % count;
+    int before = focus;
+    if (step == 1 || step == -1) {
+        focus = (focus + step + count) % count;
+    } else { // (a page at a time stops at the ends)
+        focus = std::clamp(focus + step, 0, count - 1);
+    }
+    if (focus == before) {
+        return;
+    }
+    sound(MOVE);
     journal.scroll_wanted = true;
     journal.yaw = 0.0f; // (the next model at its own facing)
-    if (Rml::Element *text = journal.document->GetElementById("j-text")) {
-        text->SetScrollTop(0);
-    }
 }
 
 void change_tab(int step) {
     journal.tab = Tab((journal.tab + step + TAB_COUNT) % TAB_COUNT);
     journal.scroll_wanted = true;
     journal.yaw = 0.0f;
+    sound(MOVE);
 }
 
+// A direction of the d-pad or the left stick (SDL_GamepadButton) pressed, or let go
+void pad_press(int button) {
+    if (button == SDL_GAMEPAD_BUTTON_DPAD_UP || button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
+        journal.pad_held = button == SDL_GAMEPAD_BUTTON_DPAD_UP ? 0 : 1;
+        journal.pad_next_ms = SDL_GetTicks() + 350;
+        move_focus(journal.pad_held == 0 ? -1 : 1);
+    } else {
+        journal.turning = button == SDL_GAMEPAD_BUTTON_DPAD_LEFT ? 1 : -1;
+    }
+}
 
 bool is_journal_key(const SDL_Event &e) {
     return journal_api->key_is(journal_mod, "open", &e) != 0;
@@ -901,9 +946,14 @@ public:
         }
         journal.pad = false;
         for (Rml::Element *e = event.GetTargetElement(); e != nullptr; e = e->GetParentNode()) {
+            if (e->GetId() == "j-stage") { // (the model's box: dragged to turn it)
+                journal.dragging = true;
+                return;
+            }
             if (Rml::Variant *v = e->GetAttribute("data-jrow")) {
                 if (journal.focus[journal.tab] != v->Get<int>()) {
                     journal.focus[journal.tab] = v->Get<int>();
+                    sound(MOVE);
                     journal.yaw = 0.0f; // (the next model at its own facing, as with the keys)
                 }
                 return;
@@ -912,6 +962,8 @@ public:
                 if (journal.tab != Tab(v->Get<int>())) {
                     journal.tab = Tab(v->Get<int>());
                     journal.yaw = 0.0f;
+                    journal.scroll_wanted = true;
+                    sound(MOVE);
                 }
                 return;
             }
@@ -942,6 +994,7 @@ void set_open(bool open) {
         journal.document->Show();
         journal.scroll_wanted = true;
         journal.last_ms = SDL_GetTicks();
+        journal.sticks.opened();
         journal.tabs_rml.clear(); // (written again: the record may have changed)
         journal.list_rml.clear();
         journal.text_rml.clear();
@@ -951,6 +1004,8 @@ void set_open(bool open) {
         journal.document->Hide();
         journal.turning = 0;
         journal.pad_held = -1;
+        journal.scroll_key = 0;
+        journal.dragging = false;
         port_journal_view.type = -1;
     }
 }
@@ -958,6 +1013,7 @@ void set_open(bool open) {
 // Back: closed, and the menu it was opened from (kf4_journal_open) opened again in its place
 void go_back() {
     void (*back_to)(void) = journal.back_to;
+    sound(BACK);
     set_open(false);
     if (back_to != nullptr && !journal.open) {
         back_to();
@@ -1015,6 +1071,10 @@ bool init(Rml::Context *context) {
 
 bool is_open() {
     return journal.open;
+}
+
+int take_sound() {
+    return sound_wanted.exchange(-1);
 }
 
 bool open_from(void (*back)(void)) {
@@ -1082,6 +1142,7 @@ void apply() {
         request_open = request_close = false;
     }
     if (open && !journal.open && journal.document != nullptr && Journal_InPlay()) {
+        sound(CHOOSE);
         set_open(true);
     }
     if (closing && journal.open) {
@@ -1128,6 +1189,7 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
         if (key == SDL_SCANCODE_ESCAPE || key == SDL_SCANCODE_BACKSPACE) {
             go_back();
         } else if (is_journal_key(e)) {
+            sound(BACK);
             set_open(false);
         } else if (key == SDL_SCANCODE_UP || key == SDL_SCANCODE_W) {
             move_focus(-1);
@@ -1145,12 +1207,16 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
             change_tab(-1);
         } else if (!e.key.repeat && (key == SDL_SCANCODE_E || key == SDL_SCANCODE_TAB)) {
             change_tab(1);
-        } else {
-            menus_key(e); // (a Modern Menus page's key, as the player bound it)
+        } else if (!menus_key(e) && (key == SDL_SCANCODE_I || key == SDL_SCANCODE_K)) {
+            // (a Modern Menus page's key, as the player bound it; else the port's keys for the right stick)
+            journal.scroll_key = key == SDL_SCANCODE_I ? -1 : 1;
         }
         return true;
     }
     case SDL_EVENT_KEY_UP:
+        if (e.key.scancode == SDL_SCANCODE_I || e.key.scancode == SDL_SCANCODE_K) {
+            journal.scroll_key = 0;
+        }
         if (e.key.scancode == SDL_SCANCODE_LEFT || e.key.scancode == SDL_SCANCODE_A ||
             e.key.scancode == SDL_SCANCODE_RIGHT || e.key.scancode == SDL_SCANCODE_D) {
             journal.turning = 0;
@@ -1166,23 +1232,14 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
             go_back();
             break;
         case SDL_GAMEPAD_BUTTON_START:
+            sound(BACK);
             set_open(false);
             break;
         case SDL_GAMEPAD_BUTTON_DPAD_UP:
-            move_focus(-1);
-            journal.pad_held = 0;
-            journal.pad_next_ms = SDL_GetTicks() + 350;
-            break;
         case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
-            move_focus(1);
-            journal.pad_held = 1;
-            journal.pad_next_ms = SDL_GetTicks() + 350;
-            break;
         case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
-            journal.turning = 1;
-            break;
         case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
-            journal.turning = -1;
+            pad_press(e.gbutton.button);
             break;
         case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:
             change_tab(-1);
@@ -1202,8 +1259,31 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
             journal.pad_held = -1;
         }
         return true;
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        switch (journal.sticks.axis(e.gaxis)) {
+        case sticks::Sticks::DIRECTION: // (the left stick: as the d-pad)
+            journal.pad = true;
+            journal.pad_held = -1;
+            journal.turning = 0;
+            if (journal.sticks.direction() >= 0) {
+                pad_press(journal.sticks.direction());
+            }
+            break;
+        case sticks::Sticks::LEFT_TRIGGER: move_focus(-10); break; // (as Page Up and Page Down)
+        case sticks::Sticks::RIGHT_TRIGGER: move_focus(10); break;
+        case sticks::Sticks::NOTHING: break;
+        }
+        return true;
+    case SDL_EVENT_GAMEPAD_REMOVED:
+        journal.sticks = sticks::Sticks();
+        journal.pad_held = -1;
+        journal.turning = 0;
+        return false;
     case SDL_EVENT_MOUSE_MOTION:
         journal.context->ProcessMouseMove(int(e.motion.x * pixels_per_unit), int(e.motion.y * pixels_per_unit), 0);
+        if (journal.dragging) {
+            journal.yaw -= e.motion.xrel * 0.012f;
+        }
         return true;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         journal.context->ProcessMouseMove(int(e.button.x * pixels_per_unit), int(e.button.y * pixels_per_unit), 0);
@@ -1215,6 +1295,7 @@ bool event(const SDL_Event &e, float pixels_per_unit) {
         return true;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         if (e.button.button == SDL_BUTTON_LEFT) {
+            journal.dragging = false;
             journal.context->ProcessMouseButtonUp(0, 0);
         }
         return true;
@@ -1234,7 +1315,9 @@ void before_update(int width, int height) {
     // (a model held to its facing does not turn)
     const PortJournalTune *held = port_journal_tune(shown_type());
     bool spins = held == nullptr || !held->hold;
-    if (spins) { // (a held model keeps its facing: no turning, by itself or by the keys)
+    if (spins && journal.dragging) {
+        // (the mouse turns it)
+    } else if (spins) { // (a held model keeps its facing: no turning, by itself or by the keys)
         journal.yaw += journal.turning != 0 ? float(journal.turning) * 2.5f * seconds
                                             : 0.4f * seconds;
     } else {
@@ -1244,6 +1327,17 @@ void before_update(int width, int height) {
     if (journal.pad_held >= 0 && now >= journal.pad_next_ms) {
         move_focus(journal.pad_held == 0 ? -1 : 1);
         journal.pad_next_ms = now + 85;
+    }
+    if (float way = std::clamp(journal.sticks.scroll + float(journal.scroll_key), -1.0f, 1.0f); way != 0.0f) {
+        // (whole pixels, what is left over kept for the next picture: a slow scroll moves at high frame rates too)
+        journal.scroll_part += way * 320.0f * journal.context->GetDensityIndependentPixelRatio() * seconds;
+        float whole = std::trunc(journal.scroll_part);
+        journal.scroll_part -= whole;
+        if (whole != 0.0f) {
+            sticks::scroll_by({journal.document->GetElementById("j-text"), journal.document->GetElementById("j-side")}, whole);
+        }
+    } else {
+        journal.scroll_part = 0.0f;
     }
     if (journal.test_keys != nullptr && *journal.test_keys && !journal.motion_pending) {
         static const char from[] = "jlik-=yh[]gx";
